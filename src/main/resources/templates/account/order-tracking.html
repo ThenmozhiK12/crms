@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Order & Payment Tracking | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" th:href="@{/css/crms-theme.css}">
+    <style>
+        :root { --primary-brand: #2c3e50; --accent-teal: #2a9db2; --bg-app: #f3f6f9; --surface: #ffffff; --border-soft: #dde7f0; --text-muted: #667085; }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; }
+        .main-content { margin-left: 16.66%; padding: 28px 32px; width: calc(100% - 16.66%); }
+        .card-panel { background: var(--surface); border-radius: 14px; padding: 24px; box-shadow: 0 4px 16px rgba(31,45,58,0.06); border: 1px solid var(--border-soft); margin-bottom: 24px; }
+        .kpi-card { border-radius: 14px; border: 1px solid #e3ebf3; background: var(--surface); box-shadow: 0 4px 16px rgba(31,45,58,0.06); padding: 20px; position: relative; transition: transform 0.2s; }
+        .kpi-card:hover { transform: translateY(-2px); }
+        .kpi-title { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .kpi-value { font-size: 1.6rem; font-weight: 800; color: var(--primary-brand); margin-top: 4px; }
+        .kpi-icon { font-size: 2rem; opacity: 0.1; position: absolute; right: 18px; top: 16px; }
+        .section-title { font-size: 0.95rem; font-weight: 700; color: var(--primary-brand); display: flex; align-items: center; gap: 8px; }
+        .section-title i { color: var(--accent-teal); }
+        .table thead th { background-color: #edf3f8 !important; color: #4f5f6f; font-weight: 600; font-size: 0.78rem; border: none; white-space: nowrap; }
+        .table tbody td { font-size: 0.8rem; vertical-align: middle; border-color: #f0f4f8; }
+        .table tbody tr:hover { background-color: #f8fbfd; }
+        .badge-status { font-size: 0.68rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; }
+        .bg-pending { background: #fff3e0; color: #e65100; }
+        .bg-processing { background: #e3f2fd; color: #1565c0; }
+        .bg-completed { background: #e8f5e9; color: #2e7d32; }
+        .bg-shipped { background: #f3e5f5; color: #6a1b9a; }
+        .bg-cancelled { background: #fce4ec; color: #c62828; }
+        .bg-paid { background: #e8f5e9; color: #2e7d32; }
+        .bg-unpaid { background: #fce4ec; color: #c62828; }
+        .bg-partial { background: #fff8e1; color: #f57f17; }
+        .bg-overdue { background: #fbe9e7; color: #bf360c; }
+    </style>
+</head>
+<body>
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div th:replace="~{fragments/sidebar :: accountmanager-sidebar}"></div>
+
+        <main class="main-content">
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show mb-3 border-0 shadow-sm" role="alert" style="border-radius: 8px;">
+                <i class="fas fa-circle-check me-2"></i><span th:text="${successMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show mb-3 border-0 shadow-sm" role="alert" style="border-radius: 8px;">
+                <i class="fas fa-triangle-exclamation me-2"></i><span th:text="${errorMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold m-0" style="color: var(--primary-brand);">
+                    <i class="fas fa-truck me-2" style="color: var(--accent-teal);"></i>Order & Payment Tracking
+                </h4>
+                <input type="text" id="globalSearch" class="form-control form-control-sm" placeholder="Search orders..." style="width:200px; border-radius:6px;">
+            </div>
+
+            <!-- KPIs -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="kpi-card">
+                        <i class="fas fa-box kpi-icon text-primary"></i>
+                        <div class="kpi-title">Total Orders</div>
+                        <div class="kpi-value" th:text="${totalOrders}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kpi-card">
+                        <i class="fas fa-file-invoice kpi-icon text-info"></i>
+                        <div class="kpi-title">Total Invoices</div>
+                        <div class="kpi-value" th:text="${totalInvoices}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kpi-card">
+                        <i class="fas fa-building kpi-icon text-success"></i>
+                        <div class="kpi-title">Accounts Linked</div>
+                        <div class="kpi-value" th:text="${#lists.size(accounts)}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kpi-card">
+                        <i class="fas fa-eye kpi-icon text-warning"></i>
+                        <div class="kpi-title">Monitoring Mode</div>
+                        <div class="kpi-value" style="color: var(--accent-teal); font-size:1.1rem;">Active</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="card-panel">
+                <div class="section-title mb-3"><i class="fas fa-clipboard-list"></i> Sales Orders Status</div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="ordersTable">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Quotation ID</th>
+                                <th>Account ID</th>
+                                <th>Order Date</th>
+                                <th>Order Total</th>
+                                <th>Fulfillment Status</th>
+                                <th class="text-center">Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="o : ${orders}">
+                                <td class="fw-semibold" th:text="${o.orderId}">1</td>
+                                <td th:text="${o.quotationId != null ? o.quotationId : '---'}">---</td>
+                                <td th:text="${o.accountId != null ? o.accountId : '---'}">---</td>
+                                <td th:text="${o.orderDate != null ? o.orderDate : '---'}">---</td>
+                                <td class="fw-semibold" th:text="${o.orderTotal != null ? (o.currencyCode == 'INR' ? '₹' : o.currencyCode == 'USD' ? '$' : o.currencyCode == 'EUR' ? '€' : o.currencyCode == 'GBP' ? '£' : o.currencyCode) + o.orderTotal : '---'}">---</td>
+                                <td>
+                                    <span th:if="${o.fulfillmentStatus != null}" class="badge badge-status"
+                                          th:classappend="${o.fulfillmentStatus.name() == 'PENDING' ? 'bg-pending' : 
+                                                           o.fulfillmentStatus.name() == 'PROCESSING' ? 'bg-processing' : 
+                                                           o.fulfillmentStatus.name() == 'SHIPPED' ? 'bg-shipped' : 
+                                                           o.fulfillmentStatus.name() == 'COMPLETED' ? 'bg-completed' : 'bg-cancelled'}"
+                                          th:text="${o.fulfillmentStatus.name()}">STATUS</span>
+                                    <span th:if="${o.fulfillmentStatus == null}" class="badge bg-secondary badge-status">N/A</span>
+                                </td>
+                                <td class="text-center">
+                                    <form th:action="@{/account/update-fulfillment-status}" method="POST" class="d-inline-flex align-items-center gap-2 m-0">
+                                        <input type="hidden" name="orderId" th:value="${o.orderId}">
+                                        <select name="fulfillmentStatus" class="form-select form-select-sm" style="width:130px; border-radius:6px; font-size:0.75rem;">
+                                            <option value="PENDING" th:selected="${o.fulfillmentStatus != null and o.fulfillmentStatus.name() == 'PENDING'}">PENDING</option>
+                                            <option value="PROCESSING" th:selected="${o.fulfillmentStatus != null and o.fulfillmentStatus.name() == 'PROCESSING'}">PROCESSING</option>
+                                            <option value="SHIPPED" th:selected="${o.fulfillmentStatus != null and o.fulfillmentStatus.name() == 'SHIPPED'}">SHIPPED</option>
+                                            <option value="COMPLETED" th:selected="${o.fulfillmentStatus != null and o.fulfillmentStatus.name() == 'COMPLETED'}">COMPLETED</option>
+                                            <option value="CANCELLED" th:selected="${o.fulfillmentStatus != null and o.fulfillmentStatus.name() == 'CANCELLED'}">CANCELLED</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm text-white px-2 py-1" style="background-color: var(--accent-teal); border-radius:6px; font-size:0.7rem;" title="Update Status">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(orders)}">
+                                <td colspan="7" class="text-center text-muted py-4">No orders found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Invoices / Payment Status Table -->
+            <div class="card-panel">
+                <div class="section-title mb-3"><i class="fas fa-credit-card"></i> Payment Status Overview</div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Invoice ID</th>
+                                <th>Order ID</th>
+                                <th>Invoice Date</th>
+                                <th>Due Date</th>
+                                <th>Amount Due</th>
+                                <th>Amount Paid</th>
+                                <th>Payment Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="inv : ${invoices}">
+                                <td class="fw-semibold" th:text="${inv.invoiceId}">1</td>
+                                <td th:text="${inv.orderId != null ? inv.orderId : '---'}">---</td>
+                                <td th:text="${inv.invoiceDate != null ? inv.invoiceDate : '---'}">---</td>
+                                <td th:text="${inv.dueDate != null ? inv.dueDate : '---'}">---</td>
+                                <td class="fw-semibold" th:text="${'₹' + inv.amountDue}">₹0</td>
+                                <td th:text="${'₹' + inv.amountPaid}">₹0</td>
+                                <td>
+                                    <span th:if="${inv.paymentStatus != null}" class="badge badge-status"
+                                          th:classappend="${inv.paymentStatus.name() == 'PAID' ? 'bg-paid' : 
+                                                           inv.paymentStatus.name() == 'UNPAID' ? 'bg-unpaid' : 
+                                                           inv.paymentStatus.name() == 'PARTIALLY_PAID' ? 'bg-partial' : 'bg-overdue'}"
+                                          th:text="${inv.paymentStatus.name()}">STATUS</span>
+                                    <span th:if="${inv.paymentStatus == null}" class="badge bg-secondary badge-status">N/A</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(invoices)}">
+                                <td colspan="7" class="text-center text-muted py-4">No invoices found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Accounts Details -->
+            <div class="card-panel">
+                <div class="section-title mb-3"><i class="fas fa-building"></i> Accounts Linked to Orders</div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Account ID</th>
+                                <th>Account Name</th>
+                                <th>Industry</th>
+                                <th>Address</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="a : ${accounts}">
+                                <td class="fw-semibold" th:text="${a.accountId}">1</td>
+                                <td th:text="${a.accountName != null ? a.accountName : '---'}">---</td>
+                                <td th:text="${a.industry != null ? a.industry : '---'}">---</td>
+                                <td th:text="${a.address != null ? a.address : '---'}">---</td>
+                                <td>
+                                    <span th:if="${a.status != null}" class="badge badge-status bg-completed" th:text="${a.status.name()}">STATUS</span>
+                                    <span th:if="${a.status == null}" class="badge bg-secondary badge-status">N/A</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(accounts)}">
+                                <td colspan="5" class="text-center text-muted py-4">No accounts available.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('globalSearch').addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        document.querySelectorAll('#ordersTable tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    });
+</script>
+</body>
+</html>
+

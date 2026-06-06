@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Opportunities Hub | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --danger-soft: #fce4ec;
+            --danger-text: #c2185b;
+            --success-soft: #e8f8f5;
+            --success-text: #008f5a;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            margin-bottom: 30px;
+            border: 1px solid var(--border-soft);
+        }
+
+        .nav-tabs-custom { border-bottom: 2px solid var(--border-soft); }
+        .nav-tabs-custom .nav-link {
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 10px 18px;
+            border-radius: 0;
+            transition: all 0.2s;
+        }
+        .nav-tabs-custom .nav-link:hover { color: var(--accent-teal); border-bottom-color: var(--accent-teal); background: transparent; }
+        .nav-tabs-custom .nav-link.active { color: var(--primary-brand); border-bottom-color: var(--accent-teal); background: transparent; }
+
+        .deal-card { 
+            border: 1px solid var(--border-soft); 
+            border-radius: 12px; 
+            background: var(--surface); 
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08); 
+            transition: transform 0.2s, box-shadow 0.2s; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: space-between; 
+            padding: 20px !important;
+        }
+        .deal-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(31, 45, 58, 0.12); }
+        
+        .currency-text { font-size: 1.25rem; font-weight: 700; color: var(--success-text); }
+        .badge-status { font-size: 10px; font-weight: 600; padding: 3px 6px; border-radius: 4px; text-transform: uppercase; }
+
+        .btn-action-custom {
+            border-radius: 6px;
+            font-size: 0.8rem;
+            padding: 6px 14px;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .contact-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 0.8rem;
+            color: #4f5f6f;
+        }
+        .contact-line i { color: var(--accent-teal); font-size: 11px; width: 14px; text-align: center; }
+
+        .deal-footer-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-soft);
+        }
+        .deal-footer-label span { color: var(--primary-brand); font-weight: 700; font-size: 0.8rem; text-transform: none; margin-left: 6px; }
+
+        .tab-pane { padding-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:replace="~{fragments/sidebar :: salesrep-sidebar}"></div>
+
+            <main class="main-content">
+                <h3 class="mb-4">Opportunities Hub</h3>
+
+                <div class="card-panel">
+                    <ul class="nav nav-tabs nav-tabs-custom mb-0" id="oppTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="prospecting-tab" data-bs-toggle="tab" data-bs-target="#prospecting" type="button" role="tab">
+                                <i class="fas fa-seedling me-1 text-warning"></i> Prospecting
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="negotiations-tab" data-bs-toggle="tab" data-bs-target="#negotiations" type="button" role="tab">
+                                <i class="fas fa-handshake me-1" style="color: var(--accent-teal);"></i> Proposals &amp; Negotiations
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="closedwon-tab" data-bs-toggle="tab" data-bs-target="#closedwon" type="button" role="tab">
+                                <i class="fas fa-circle-check me-1 text-success"></i> Closed Won
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="closedlost-tab" data-bs-toggle="tab" data-bs-target="#closedlost" type="button" role="tab">
+                                <i class="fas fa-circle-xmark me-1 text-danger"></i> Closed Lost
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="oppTabsContent">
+                        <!-- Prospecting Tab -->
+                        <div class="tab-pane fade show active" id="prospecting" role="tabpanel">
+                            <div class="row row-cols-1 row-cols-md-3 g-3 align-items-stretch">
+                                <div class="col" th:each="opp : ${opportunities}" th:if="${opp.stage != null && #strings.toLowerCase(opp.stage) == 'prospecting'}">
+                                    <div class="card deal-card h-100">
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h6 class="fw-bold m-0" style="color: var(--primary-brand);" th:text="${opp.name}">Deal Profile</h6>
+                                                <span class="text-muted small font-monospace" style="font-size: 11px;" th:text="'#' + ${opp.opportunityId}">#1</span>
+                                            </div>
+                                            <div class="fw-semibold text-secondary small" th:text="${opp.companyName != null && !opp.companyName.isEmpty() ? opp.companyName : '---'}">Company Name</div>
+                                            
+                                            <div class="mt-2" th:if="${opp.contactName != null}">
+                                                <div class="contact-line"><i class="fas fa-user-tie"></i> <span th:text="${opp.contactName}">Contact</span></div>
+                                            </div>
+                                            <div th:if="${opp.contactInfo != null && !opp.contactInfo.isEmpty()}">
+                                                <div class="contact-line contact-info-line" th:data-info="${opp.contactInfo}"><i class="fas fa-envelope"></i> <span th:text="${opp.contactInfo}">info</span></div>
+                                            </div>
+
+                                            <h5 class="currency-text mt-3 mb-0 format-real-currency" th:data-raw-val="${opp.value != null ? opp.value : 0}" th:data-currency="${opp.currencyCode != null ? opp.currencyCode : 'INR'}">₹0.00</h5>
+                                            
+                                            <div class="deal-footer-label">
+                                                <i class="fas fa-calendar-check" style="color: var(--accent-teal);"></i> Converted On<span th:text="${opp.expectedCloseDate != null ? #temporals.format(opp.expectedCloseDate, 'dd MMM yyyy') : 'Recently'}">Recently</span>
+                                            </div>
+                                        </div>
+                                        <div class="border-top pt-2 mt-3">
+                                            <a th:href="@{/salesrep/create-quotation(oppId=${opp.opportunityId})}" class="btn btn-sm btn-action-custom text-white w-100" style="background-color: var(--accent-teal);">
+                                                <i class="fas fa-file-invoice-dollar me-1"></i> Create Quotation
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center p-4 text-muted small fw-semibold" th:if="${prospectingCount == 0}">No opportunities in the prospecting stage.</div>
+                        </div>
+
+                        <!-- Proposals & Negotiations Tab -->
+                        <div class="tab-pane fade" id="negotiations" role="tabpanel">
+                            <div class="row row-cols-1 row-cols-md-3 g-3 align-items-stretch">
+                                <div class="col" th:each="opp : ${opportunities}" th:if="${opp.stage != null && (#strings.toLowerCase(opp.stage) == 'proposal' || #strings.toLowerCase(opp.stage) == 'negotiation')}">
+                                    <div class="card deal-card h-100">
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h6 class="fw-bold m-0" style="color: var(--primary-brand);" th:text="${opp.name}">Deal Profile</h6>
+                                                <span class="badge text-white badge-status" style="background-color: var(--accent-teal);" th:text="${opp.stage}">STAGE</span>
+                                            </div>
+                                            <div class="fw-semibold text-secondary small" th:text="${opp.companyName != null && !opp.companyName.isEmpty() ? opp.companyName : '---'}">Company Name</div>
+
+                                            <div class="mt-2" th:if="${opp.contactName != null}">
+                                                <div class="contact-line"><i class="fas fa-user-tie"></i> <span th:text="${opp.contactName}">Contact</span></div>
+                                            </div>
+                                            <div th:if="${opp.contactInfo != null && !opp.contactInfo.isEmpty()}">
+                                                <div class="contact-line contact-info-line" th:data-info="${opp.contactInfo}"><i class="fas fa-envelope"></i> <span th:text="${opp.contactInfo}">info</span></div>
+                                            </div>
+
+                                            <h5 class="currency-text mt-3 mb-0 format-real-currency" th:data-raw-val="${opp.value != null ? opp.value : 0}" th:data-currency="${opp.currencyCode != null ? opp.currencyCode : 'INR'}">₹0.00</h5>
+
+                                            <div class="deal-footer-label">
+                                                <i class="fas fa-calendar-check" style="color: var(--accent-teal);"></i> Converted On<span th:text="${opp.expectedCloseDate != null ? #temporals.format(opp.expectedCloseDate, 'dd MMM yyyy') : 'Recently'}">Recently</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center p-4 text-muted small fw-semibold" th:if="${activeNegotiationsCount == 0}">No active proposals or negotiations ongoing.</div>
+                        </div>
+
+                        <!-- Closed Won Tab -->
+                        <div class="tab-pane fade" id="closedwon" role="tabpanel">
+                            <div class="row row-cols-1 row-cols-md-3 g-3 align-items-stretch">
+                                <div class="col" th:each="opp : ${opportunities}" th:if="${opp.stage != null && #strings.toLowerCase(opp.stage) == 'closed_won'}">
+                                    <div class="card deal-card h-100" style="border-left: 4px solid #27ae60 !important;">
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h6 class="fw-bold m-0" style="color: var(--primary-brand);" th:text="${opp.name}">Deal Profile</h6>
+                                                <span class="badge bg-success text-white badge-status">WON</span>
+                                            </div>
+                                            <div class="fw-semibold text-secondary small" th:text="${opp.companyName != null && !opp.companyName.isEmpty() ? opp.companyName : '---'}">Company Name</div>
+
+                                            <div class="mt-2" th:if="${opp.contactName != null}">
+                                                <div class="contact-line"><i class="fas fa-user-tie"></i> <span th:text="${opp.contactName}">Contact</span></div>
+                                            </div>
+                                            <div th:if="${opp.contactInfo != null && !opp.contactInfo.isEmpty()}">
+                                                <div class="contact-line contact-info-line" th:data-info="${opp.contactInfo}"><i class="fas fa-envelope"></i> <span th:text="${opp.contactInfo}">info</span></div>
+                                            </div>
+
+                                            <h5 class="currency-text mt-3 mb-0 format-real-currency" th:data-raw-val="${opp.value != null ? opp.value : 0}" th:data-currency="${opp.currencyCode != null ? opp.currencyCode : 'INR'}">₹0.00</h5>
+
+                                            <div class="deal-footer-label">
+                                                <i class="fas fa-flag-checkered text-success"></i> Deal Secured
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center p-4 text-muted small fw-semibold" th:if="${closedWonCount == 0}">No deals marked closed won yet.</div>
+                        </div>
+
+                        <!-- Closed Lost Tab -->
+                        <div class="tab-pane fade" id="closedlost" role="tabpanel">
+                            <div class="row row-cols-1 row-cols-md-3 g-3 align-items-stretch">
+                                <div class="col" th:each="opp : ${opportunities}" th:if="${opp.stage != null && #strings.toLowerCase(opp.stage) == 'closed_lost'}">
+                                    <div class="card deal-card h-100" style="border-left: 4px solid #e74c3c !important; opacity: 0.85;">
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h6 class="fw-bold m-0" style="color: var(--primary-brand);" th:text="${opp.name}">Deal Profile</h6>
+                                                <span class="badge bg-danger text-white badge-status">LOST</span>
+                                            </div>
+                                            <div class="fw-semibold text-secondary small" th:text="${opp.companyName != null && !opp.companyName.isEmpty() ? opp.companyName : '---'}">Company Name</div>
+
+                                            <div class="mt-2" th:if="${opp.contactName != null}">
+                                                <div class="contact-line"><i class="fas fa-user-tie"></i> <span th:text="${opp.contactName}">Contact</span></div>
+                                            </div>
+                                            <div th:if="${opp.contactInfo != null && !opp.contactInfo.isEmpty()}">
+                                                <div class="contact-line contact-info-line" th:data-info="${opp.contactInfo}"><i class="fas fa-envelope"></i> <span th:text="${opp.contactInfo}">info</span></div>
+                                            </div>
+
+                                            <h5 class="currency-text text-muted mt-3 mb-0 format-real-currency" th:data-raw-val="${opp.value != null ? opp.value : 0}" th:data-currency="${opp.currencyCode != null ? opp.currencyCode : 'INR'}">₹0.00</h5>
+
+                                            <div class="deal-footer-label">
+                                                <i class="fas fa-ban text-danger"></i> Deal Lost
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center p-4 text-muted small fw-semibold" th:if="${closedLostCount == 0}">No lost opportunities recorded.</div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/currency-formatter.js}"></script>
+    <script>
+        // Detect phone numbers and swap envelope icon with phone icon
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelectorAll('.contact-info-line').forEach(function(el) {
+                var info = el.getAttribute('data-info') || '';
+                var isPhone = /^[\+]?[\d\s\-\(\)]{7,}$/.test(info.trim());
+                if (isPhone) {
+                    el.querySelector('i').className = 'fas fa-phone';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Sales Team | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --danger-soft: #fce4ec;
+            --danger-text: #c2185b;
+            --success-soft: #e8f8f5;
+            --success-text: #008f5a;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            margin-bottom: 30px;
+            border: 1px solid var(--border-soft);
+        }
+
+        .table-controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px; }
+        
+        .custom-search-container { display: flex; align-items: center; position: relative; }
+        .custom-search-container input { border-radius: 6px; border: 1px solid #c8d6e5; padding: 6px 15px 6px 35px; font-size: 0.875rem; width: 240px; outline: none; transition: border-color 0.2s; }
+        .custom-search-container input:focus { border-color: var(--accent-teal); }
+        .custom-search-container i { position: absolute; left: 14px; color: #a0aec0; }
+
+        /* Unified table layouts */
+        .table > tbody > tr > td,
+        .table > thead > tr > th {
+            padding: 10px 8px !important;
+        }
+        .table thead th { background-color: var(--surface-head) !important; color: #4f5f6f; font-weight: 600; white-space: nowrap; }
+
+        .drawer-toggle-btn { font-size: 18px; color: #94a3b8; cursor: pointer; transition: color 0.2s; text-decoration: none; font-weight: bold; display: inline-block; }
+        .drawer-toggle-btn:hover { color: var(--accent-teal); }
+        
+        .performance-drawer-row { background-color: #fafbfc !important; display: none; }
+        .drawer-inner-card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 8px; padding: 20px; }
+        .drawer-section-title { font-size: 13px; font-weight: 700; color: var(--primary-brand); letter-spacing: 0.5px; margin-bottom: 15px; border-bottom: 1px solid var(--border-soft); padding-bottom: 5px; }
+        
+        .inner-deals-scroll-wrapper { max-height: 200px; overflow-y: auto; border: 1px solid var(--border-soft); border-radius: 6px; background: var(--surface); }
+        .inner-deals-scroll-wrapper table { margin-bottom: 0; font-size: 13px; table-layout: auto; width: 100%; }
+        .inner-deals-scroll-wrapper thead th { position: sticky; top: 0; background-color: var(--surface-head) !important; z-index: 5; white-space: nowrap; padding: 6px 8px !important; }
+        .inner-deals-scroll-wrapper tbody td { padding: 6px 8px !important; vertical-align: middle; }
+        .inner-deals-scroll-wrapper td:first-child { max-width: 160px; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; }
+        .inner-deals-scroll-wrapper td:nth-child(2),
+        .inner-deals-scroll-wrapper td:nth-child(3) { white-space: nowrap; }
+        .inner-deals-scroll-wrapper td:last-child { white-space: nowrap; }
+        .inner-deals-scroll-wrapper td:last-child form { flex-wrap: nowrap; }
+        .progress { height: 8px; border-radius: 4px; background-color: #dbe6ef; }
+
+        /* Row highlights based on metrics */
+        .row-risk-alert { background-color: #fef6f6 !important; border-left: 3px solid #e74c5e !important; }
+        .name-risk-highlight { color: #e74c5e !important; font-weight: 700; }
+        .row-spark-success { background-color: #f4fcf9 !important; border-left: 3px solid var(--accent-teal) !important; }
+        .name-spark-highlight { color: var(--accent-teal) !important; font-weight: 700; }
+
+        .badge-alert-status { font-size: 10px; font-weight: 600; padding: 3px 6px; border-radius: 4px; text-transform: uppercase; }
+        .badge-alert-status.bg-danger { background-color: #e74c5e !important; }
+        .badge-alert-status.bg-success { background-color: var(--accent-teal) !important; }
+
+        /* Custom design action icons */
+        .btn-transfer-custom { border-radius: 6px; font-size: 0.8rem; padding: 4px 8px; white-space: nowrap; transition: all 0.2s ease-in-out; }
+        .btn-transfer-custom:hover { background-color: var(--accent-soft) !important; border-color: var(--accent-teal) !important; color: var(--accent-teal) !important; }
+
+        /* Sliding view elements */
+        .view-panel-container { display: none; }
+        .view-panel-container.active-view { display: block; }
+        .slider-control-nav { display: flex; align-items: center; gap: 10px; user-select: none; }
+        .btn-slider-nav { border: 1px solid var(--border-soft); background: var(--surface); color: #4f5f6f; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .btn-slider-nav:hover { background: var(--surface-head); color: var(--primary-brand); border-color: #c8d6e5; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:replace="~{fragments/sidebar :: manager-sidebar}"></div>
+
+            <main class="main-content">
+                <div class="mb-4">
+                    <h3 class="mb-1">Sales Rep Insights</h3>
+                    
+                </div>
+
+                <div class="card-panel">
+                    <div class="table-controls-row">
+                        <h5 class="fw-bold m-0" style="color: var(--primary-brand);">
+                            <i class="fas fa-users-cog me-2" style="color: var(--accent-teal);"></i>Managed Field Representatives
+                        </h5>
+                        <div class="custom-search-container">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="rosterSearch" placeholder="Filter Roster...">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 w-100" id="salesTeamTable" style="table-layout: auto;">
+                            <thead class="text-secondary">
+                                <tr>
+                                    <th style="width: 70px;" class="text-center">Action</th>
+                                    <th style="width: 100px;">Emp ID</th>
+                                    <th>Name</th>
+                                    <th>Assigned Leads</th>
+                                    <th>Qualified Leads</th>
+                                    <th>Active Opps</th>
+                                    <th>Closed Deals</th>
+                                    <th>Total Pipeline Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <th:block th:each="rep : ${salesRepsPerformanceData}">
+                                    <tr th:id="${'rep-row-' + rep.id}"
+                                        th:classappend="${rep.assignedLeadsCount >= 15 && rep.conversionRate < 15.0 ? 'row-risk-alert' : (rep.targetProgressPercent >= 85 ? 'row-spark-success' : '')}">
+                                        
+                                        <td class="text-center">
+                                            <a class="drawer-toggle-btn" th:attr="data-target=${'#drawer-' + rep.id}">⤷</a>
+                                        </td>
+                                        
+                                        <td class="fw-semibold text-secondary" th:text="${rep.employeeId}">00</td>
+                                        <td>
+                                            <span th:text="${rep.fullName}" 
+                                                  th:classappend="${rep.assignedLeadsCount >= 15 && rep.conversionRate < 15.0 ? 'name-risk-highlight' : 'fw-semibold'}" style="color: var(--primary-brand);">Full Name</span>
+                                            <span th:if="${rep.assignedLeadsCount >= 15 && rep.conversionRate < 15.0}" class="badge-alert-status bg-danger text-white ms-2">High Load</span>
+                                        </td>
+                                        <td th:text="${rep.assignedLeadsCount}" class="fw-semibold">0</td>
+                                        <td th:text="${rep.qualifiedLeadsCount}">0</td>
+                                        <td th:text="${rep.activeOpportunitiesCount}" class="text-primary fw-bold">0</td>
+                                        <td th:text="${rep.closedDealsCount}" class="text-success fw-bold">0</td>
+                                        <td class="fw-bold text-dark format-currency-value" th:data-raw-val="${rep.totalPipelineValue}">₹0.00</td>
+                                    </tr>
+
+                                    <tr th:id="${'drawer-' + rep.id}" class="performance-drawer-row">
+                                        <td colspan="8" class="p-3">
+                                            <div class="row g-3">
+                                                <div class="col-md-4">
+                                                    <div class="drawer-inner-card h-100 shadow-sm">
+                                                        <div class="drawer-section-title"><i class="fas fa-chart-pie me-2" style="color: var(--accent-teal) !important;"></i>PERFORMANCE OVERVIEW</div>
+                                                        <div class="mb-2">
+                                                            <span class="text-muted small">Win Rate Efficiency:</span>
+                                                            <h5 class="fw-bold text-dark mt-1" th:text="${#numbers.formatDecimal(rep.conversionRate, 1, 1) + '%'}">0.0%</h5>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between text-muted small mb-1">
+                                                                <span>Target Progress:</span>
+                                                                <span class="fw-bold" style="color: var(--accent-teal);" th:text="${rep.targetProgressPercent + '%'}">0%</span>
+                                                            </div>
+                                                            <div class="progress">
+                                                                <div class="progress-bar" th:style="'width: ' + ${rep.targetProgressPercent} + '%; background-color: var(--accent-teal);'"></div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="row pt-1 border-top mt-2">
+                                                            <div class="col-6 border-end">
+                                                                <span class="text-muted" style="font-size: 11px;">Total Active Value:</span>
+                                                                <h6 class="fw-bold mt-1 format-currency-value" style="color: var(--accent-teal);" th:data-raw-val="${rep.totalPipelineValue}">₹0.00</h6>
+                                                            </div>
+                                                            <div class="col-6 ps-3">
+                                                                <span class="text-muted" style="font-size: 11px;">Closed Deal Value:</span>
+                                                                <h6 class="fw-bold mt-1 format-currency-value" style="color: var(--success-text);" 
+                                                                    th:data-raw-val="${rep.closedDealValue}">₹0.00</h6>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-8">
+                                                    <div class="drawer-inner-card h-100 shadow-sm panel-slider-wrapper" data-current-index="0">
+                                                        
+                                                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                                                            <div class="drawer-section-title m-0 border-0 pb-0 panel-title-label">
+                                                                <i class="fas fa-briefcase me-2" style="color: var(--success-text) !important;"></i>CURRENT ACTIVE DEALS
+                                                            </div>
+                                                            <div class="slider-control-nav">
+                                                                <button type="button" class="btn-slider-nav btn-prev-panel"><i class="fas fa-chevron-left"></i></button>
+                                                                <span class="text-muted fw-semibold panel-indicator-text" style="font-size: 11px;">1 / 3</span>
+                                                                <button type="button" class="btn-slider-nav btn-next-panel"><i class="fas fa-chevron-right"></i></button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="view-panel-container active-view" data-title-text="CURRENT ACTIVE DEALS" data-icon-class="fas fa-briefcase" data-icon-color="var(--success-text)">
+                                                            <div class="inner-deals-scroll-wrapper">
+                                                                <table class="table align-middle mb-0 w-100">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>Opportunity Name</th>
+                                                                            <th>Stage</th>
+                                                                            <th>Value</th>
+                                                                            <th>Quick Workload Rebalance</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        <tr th:each="deal : ${rep.activeOpportunitiesList}">
+                                                                            <td class="fw-semibold text-secondary" th:text="${deal.name}">Deal Target</td>
+                                                                            <td><span class="badge bg-light text-dark border px-2 py-1 text-uppercase font-monospace" style="font-size: 11px;" th:text="${deal.stage}">STAGE</span></td>
+                                                                            <td class="fw-bold text-dark format-real-currency" th:data-raw-val="${deal.value}" th:data-currency="${deal.currencyCode != null ? deal.currencyCode : 'INR'}">₹0.00</td>
+                                                                            <td>
+                                                                                <form th:action="@{/manager/reassign-opportunity}" method="post" class="d-flex align-items-center m-0">
+                                                                                    <input type="hidden" name="opportunityId" th:value="${deal.opportunityId}">
+                                                                                    <select name="newRepId" class="form-select form-select-sm me-2" style="max-width: 180px; border-radius: 6px; font-size: 0.8rem;" required>
+                                                                                        <option value="" disabled selected>Select Target Agent...</option>
+                                                                                        <th:block th:each="otherRep : ${salesRepsPerformanceData}">
+                                                                                            <option th:if="${otherRep.id != rep.id}" 
+                                                                                                    th:value="${otherRep.id}" 
+                                                                                                    th:text="${otherRep.fullName}"></option>
+                                                                                        </th:block>
+                                                                                    </select>
+                                                                                    <button type="submit" class="btn btn-sm btn-outline-secondary btn-transfer-custom">
+                                                                                        <i class="fas fa-random"></i>
+                                                                                    </button>
+                                                                                </form>
+                                                                            </td>
+                                                                        </tr>
+                                                                        <tr th:if="${#lists.isEmpty(rep.activeOpportunitiesList)}">
+                                                                            <td colspan="4" class="text-center py-3 text-muted standard-faded small">No active pipeline opportunities mapped to this individual.</td>
+                                                                        </tr>
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="view-panel-container" data-title-text="CLOSED WON HISTORIC LOG" data-icon-class="fas fa-trophy" data-icon-color="#f39c12">
+                                                            <div class="inner-deals-scroll-wrapper">
+                                                                <table class="table align-middle mb-0 w-100">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>Opportunity / Company Name</th>
+                                                                            <th>Stage</th>
+                                                                            <th>Final Value Won</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        <tr th:each="deal : ${rep.closedWonOpportunitiesList}">
+                                                                            <td class="fw-semibold text-secondary" th:text="${deal.name}">Company Target Name</td>
+                                                                            <td><span class="badge bg-success-soft text-success border px-2 py-1 text-uppercase font-monospace" style="font-size: 11px;">WON</span></td>
+                                                                            <td class="fw-bold text-dark format-real-currency" th:data-raw-val="${deal.value}" th:data-currency="${deal.currencyCode != null ? deal.currencyCode : 'INR'}">₹0.00</td>
+                                                                        </tr>
+                                                                        <tr th:if="${#lists.isEmpty(rep.closedWonOpportunitiesList)}">
+                                                                            <td colspan="3" class="text-center py-3 text-muted standard-faded small">No successfully finalized won closures recorded.</td>
+                                                                        </tr>
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="view-panel-container" data-title-text="CLOSED LOST HISTORIC LOG" data-icon-class="fas fa-times-circle" data-icon-color="var(--danger-text)">
+                                                            <div class="inner-deals-scroll-wrapper">
+                                                                <table class="table align-middle mb-0 w-100">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>Opportunity / Company Name</th>
+                                                                            <th>Stage</th>
+                                                                            <th>Value Lost</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        <tr th:each="deal : ${rep.closedLostOpportunitiesList}">
+                                                                            <td class="fw-semibold text-secondary" th:text="${deal.name}">Company Target Name</td>
+                                                                            <td><span class="badge bg-danger-soft text-danger border px-2 py-1 text-uppercase font-monospace" style="font-size: 11px;">LOST</span></td>
+                                                                            <td class="fw-bold text-dark format-real-currency" th:data-raw-val="${deal.value}" th:data-currency="${deal.currencyCode != null ? deal.currencyCode : 'INR'}">₹0.00</td>
+                                                                        </tr>
+                                                                        <tr th:if="${#lists.isEmpty(rep.closedLostOpportunitiesList)}">
+                                                                            <td colspan="3" class="text-center py-3 text-muted standard-faded small">No dropped or unfulfilled opportunities tracked.</td>
+                                                                        </tr>
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </th:block>
+                                <tr th:if="${#lists.isEmpty(salesRepsPerformanceData)}">
+                                    <td colspan="8" class="text-center py-5 text-muted small fw-semibold">No representatives found mapping under your tracking unit hierarchy.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script th:src="@{/js/currency-formatter.js}"></script>
+    <script>
+        $(document).ready(function() {
+            $("#rosterSearch").on("keyup", function() {
+                var value = $(this).val().toLowerCase();
+                $("#salesTeamTable tbody > tr:not(.performance-drawer-row)").filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+                });
+            });
+
+            $(".drawer-toggle-btn").on("click", function(e) {
+                e.preventDefault();
+                var targetSelector = $(this).data("target");
+                var drawerRow = $(targetSelector);
+
+                if (drawerRow.is(":visible")) {
+                    drawerRow.hide();
+                    $(this).text("⤷");
+                } else {
+                    $(".performance-drawer-row").hide();
+                    $(".drawer-toggle-btn").text("⤷");
+                    
+                    // Reset slider state to first screen whenever drawer opens
+                    var containerCard = drawerRow.find(".panel-slider-wrapper");
+                    containerCard.attr("data-current-index", "0");
+                    var panels = containerCard.find(".view-panel-container");
+                    panels.removeClass("active-view").eq(0).addClass("active-view");
+                    
+                    updateSliderHeaderMetrics(containerCard, 0);
+
+                    drawerRow.show();
+                    $(this).text("⤶");
+                }
+            });
+
+            // Slider Navigation Logic
+            $(".btn-next-panel").on("click", function() {
+                var wrapper = $(this).closest(".panel-slider-wrapper");
+                var panels = wrapper.find(".view-panel-container");
+                var curIdx = parseInt(wrapper.attr("data-current-index"));
+                
+                var nextIdx = (curIdx + 1) % panels.length;
+                wrapper.attr("data-current-index", nextIdx);
+                
+                panels.removeClass("active-view").eq(nextIdx).addClass("active-view");
+                updateSliderHeaderMetrics(wrapper, nextIdx);
+            });
+
+            $(".btn-prev-panel").on("click", function() {
+                var wrapper = $(this).closest(".panel-slider-wrapper");
+                var panels = wrapper.find(".view-panel-container");
+                var curIdx = parseInt(wrapper.attr("data-current-index"));
+                
+                var prevIdx = (curIdx - 1 + panels.length) % panels.length;
+                wrapper.attr("data-current-index", prevIdx);
+                
+                panels.removeClass("active-view").eq(prevIdx).addClass("active-view");
+                updateSliderHeaderMetrics(wrapper, prevIdx);
+            });
+
+            function updateSliderHeaderMetrics(wrapper, idx) {
+                var currentPanel = wrapper.find(".view-panel-container").eq(idx);
+                var titleText = currentPanel.attr("data-title-text");
+                var iconClass = currentPanel.attr("data-icon-class");
+                var iconColor = currentPanel.attr("data-icon-color");
+                
+                // Update header title, matching specific element colors dynamically
+                wrapper.find(".panel-title-label").html('<i class="' + iconClass + ' me-2" style="color: ' + iconColor + ' !important;"></i>' + titleText);
+                // Update indicator numbers
+                wrapper.find(".panel-indicator-text").text((idx + 1) + " / 3");
+            }
+        });
+    </script>
+</body>
+</html>

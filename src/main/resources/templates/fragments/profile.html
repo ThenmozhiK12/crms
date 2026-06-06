@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        
+        .profile-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            border: 1px solid var(--border-soft);
+            margin-bottom: 25px;
+        }
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            background: var(--accent-soft);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: var(--accent-teal);
+            border: 3px solid var(--accent-teal);
+        }
+        .info-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #7f8c8d;
+            margin-bottom: 4px;
+        }
+        .info-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--primary-brand);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:if="${#authorization.expression('hasAuthority(''SALES_MANAGER'') or hasAuthority(''ROLE_SALES_MANAGER'')')}">
+                <div th:replace="~{fragments/sidebar :: manager-sidebar}"></div>
+            </div>
+            <div th:if="${#authorization.expression('hasAuthority(''SALES_REP'') or hasAuthority(''ROLE_SALES_REP'')')}">
+                <div th:replace="~{fragments/sidebar :: salesrep-sidebar}"></div>
+            </div>
+            <div th:if="${#authorization.expression('hasAuthority(''LEAD_QUALIFIER'') or hasAuthority(''ROLE_LEAD_QUALIFIER'')')}">
+                <div th:replace="~{fragments/sidebar :: qa-sidebar}"></div>
+            </div>
+            <div th:if="${#authorization.expression('hasAuthority(''BILLING_ADMIN'') or hasAuthority(''ROLE_BILLING_ADMIN'')')}">
+                <div th:replace="~{fragments/sidebar :: billing-sidebar}"></div>
+            </div>
+            <div th:if="${#authorization.expression('hasAuthority(''ADMIN'') or hasAuthority(''ROLE_ADMIN'')')}">
+                <div th:replace="~{fragments/sidebar :: admin-sidebar}"></div>
+            </div>
+
+            <main class="main-content">
+                <div class="mb-4">
+                    <h3 class="mb-1">My Profile</h3>
+                </div>
+
+                <div class="profile-card">
+                    <div class="d-flex align-items-center gap-4 mb-4 pb-4 border-bottom">
+                        <div class="profile-avatar">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                        <div>
+                            <h4 class="fw-bold mb-1" style="color: var(--primary-brand);" th:text="${user.fullName}">Full Name</h4>
+                            <span class="badge text-white px-3 py-1" style="background-color: var(--accent-teal); font-size: 11px; border-radius: 4px;" 
+                                  th:text="${user.role != null ? #strings.replace(user.role, 'ROLE_', '') : 'USER'}">ROLE</span>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="info-label">Employee ID</div>
+                            <div class="info-value" th:text="${user.employeeId != null ? user.employeeId : 'N/A'}">N/A</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Username</div>
+                            <div class="info-value" th:text="${user.username}">username</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Email Address</div>
+                            <div class="info-value" th:text="${user.email}">email@example.com</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Domain</div>
+                            <div class="info-value" th:text="${user.domain != null && !#strings.isEmpty(user.domain) ? user.domain : 'N/A'}">N/A</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Account Status</div>
+                            <div>
+                                <span class="badge bg-success-subtle text-success border px-2 py-1" style="font-size: 12px;" th:text="${user.status}">ACTIVE</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Role</div>
+                            <div class="info-value" th:text="${user.role != null ? #strings.replace(user.role, 'ROLE_', '') : 'N/A'}">Role</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-card">
+                    <h6 class="fw-bold mb-3" style="color: var(--primary-brand);">
+                        <i class="fas fa-shield-alt me-2" style="color: var(--accent-teal);"></i>Security
+                    </h6>
+                    <p class="text-muted small mb-3">Update your account password. You will be logged out after a successful change.</p>
+                    <a th:href="@{/change-password}" class="btn btn-sm fw-semibold px-4" style="background-color: var(--accent-teal); color: white; border-radius: 6px;">
+                        <i class="fas fa-key me-1"></i> Change Password
+                    </a>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

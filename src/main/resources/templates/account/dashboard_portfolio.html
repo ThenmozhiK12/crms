@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Account Manager Dashboard | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" th:href="@{/css/crms-theme.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --success-soft: #e8f8f5;
+            --success-text: #008f5a;
+            --warning-soft: #fff3e0;
+            --warning-text: #e65100;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        
+        .card {
+            border-radius: 12px;
+            border: 1px solid #e3ebf3;
+            background: var(--surface);
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .kpi-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px; }
+        .kpi-value { font-size: 1.5rem; font-weight: 700; color: var(--primary-brand); margin-top: 5px; }
+
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            margin-bottom: 30px;
+            border: 1px solid var(--border-soft);
+        }
+
+        .horizontal-slider-container { 
+            display: flex; 
+            overflow-x: auto; 
+            scroll-behavior: smooth; 
+            gap: 20px;
+            padding-bottom: 15px;
+        }
+        .horizontal-slider-container::-webkit-scrollbar { height: 6px; }
+        .horizontal-slider-container::-webkit-scrollbar-track { background: transparent; }
+        .horizontal-slider-container::-webkit-scrollbar-thumb { background: rgba(42, 157, 178, 0.3); border-radius: 4px; }
+
+        .slider-account-card { 
+            flex: 0 0 320px; 
+            cursor: pointer;
+        }
+        .slider-account-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-teal);
+        }
+
+        .badge-status { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; }
+        .bg-customer { background-color: var(--success-soft); color: var(--success-text); }
+        .bg-prospect { background-color: var(--warning-soft); color: var(--warning-text); }
+
+        .custom-search-container { display: flex; align-items: center; position: relative; }
+        .custom-search-container input { border-radius: 6px; border: 1px solid #c8d6e5; padding: 6px 15px 6px 35px; font-size: 0.875rem; width: 260px; outline: none; transition: border-color 0.2s; }
+        .custom-search-container input:focus { border-color: var(--accent-teal); }
+        .custom-search-container i { position: absolute; left: 14px; color: #a0aec0; }
+        
+        .btn-slider-nav {
+            border: 1px solid var(--border-soft);
+            background: var(--surface);
+            color: var(--primary-brand);
+            border-radius: 6px;
+            padding: 4px 10px;
+            transition: all 0.2s;
+        }
+        .btn-slider-nav:hover { background: var(--accent-soft); color: var(--accent-teal); }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:replace="~{fragments/sidebar :: accountmanager-sidebar}"></div>
+
+            <main class="main-content">
+                
+                <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show mb-4 border-0 shadow-sm" role="alert" style="border-radius: 8px;">
+                    <i class="fas fa-circle-check me-2"></i><span th:text="${successMessage}">Success context details</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show mb-4 border-0 shadow-sm" role="alert" style="border-radius: 8px;">
+                    <i class="fas fa-triangle-exclamation me-2"></i><span th:text="${errorMessage}">Error context details</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="m-0">Account Manager Dashboard</h3>
+                        <p class="text-muted small m-0">Welcome, <span class="fw-semibold text-dark" th:text="${user != null ? user.fullName : 'Guru'}">Guru</span> | Manager Profile Overview</p>
+                    </div>
+                    <div class="custom-search-container">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="globalPortfolioSearch" onkeyup="filterPortfolioCards()" placeholder="Search portfolio channels...">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Accounts Portfolio</div>
+                            <div class="kpi-value" th:text="${accountsCount}">0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Total Contacts</div>
+                            <div class="kpi-value" th:text="${contactsCount}">0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Sales Orders</div>
+                            <div class="kpi-value" th:text="${ordersCount}">0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Invoices Generated</div>
+                            <div class="kpi-value" style="color: var(--accent-teal);" th:text="${invoicesCount}">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card-panel" style="height:100%;">
+                            <h6 class="fw-bold mb-3" style="font-size:0.85rem; color: var(--primary-brand);">
+                                <i class="fas fa-chart-pie me-2" style="color: var(--accent-teal);"></i>Account Status
+                            </h6>
+                            <div style="position:relative; height:200px;">
+                                <canvas id="accountStatusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card-panel" style="height:100%;">
+                            <h6 class="fw-bold mb-3" style="font-size:0.85rem; color: var(--primary-brand);">
+                                <i class="fas fa-truck me-2" style="color: var(--accent-teal);"></i>Order Fulfillment
+                            </h6>
+                            <div style="position:relative; height:200px;">
+                                <canvas id="fulfillmentChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card-panel" style="height:100%;">
+                            <h6 class="fw-bold mb-3" style="font-size:0.85rem; color: var(--primary-brand);">
+                                <i class="fas fa-users me-2" style="color: var(--accent-teal);"></i>Contact Health
+                            </h6>
+                            <div style="position:relative; height:200px;">
+                                <canvas id="contactHealthChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contacts per Account Bar Chart -->
+                <div class="card-panel mb-4" th:if="${!#maps.isEmpty(contactsPerAccount)}">
+                    <h6 class="fw-bold mb-3" style="font-size:0.85rem; color: var(--primary-brand);">
+                        <i class="fas fa-chart-bar me-2" style="color: var(--accent-teal);"></i>Contacts per Account
+                    </h6>
+                    <div style="position:relative; height:220px;">
+                        <canvas id="contactsPerAccountChart"></canvas>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        const customerCount = /*[[${customerCount}]]*/ 0;
+        const prospectCount = /*[[${prospectCount}]]*/ 0;
+        const inactiveCount = /*[[${inactiveCount}]]*/ 0;
+        const pendingOrders = /*[[${pendingOrders}]]*/ 0;
+        const processingOrders = /*[[${processingOrders}]]*/ 0;
+        const shippedOrders = /*[[${shippedOrders}]]*/ 0;
+        const completedOrders = /*[[${completedOrders}]]*/ 0;
+        const cancelledOrders = /*[[${cancelledOrders}]]*/ 0;
+        const activeContacts = /*[[${activeContacts}]]*/ 0;
+        const inactiveContacts = /*[[${inactiveContacts}]]*/ 0;
+        const contactsPerAccount = /*[[${contactsPerAccount}]]*/ {};
+
+        // Account Status - Polar Area Chart
+        new Chart(document.getElementById('accountStatusChart'), {
+            type: 'polarArea',
+            data: {
+                labels: ['Customer', 'Prospect', 'Inactive'],
+                datasets: [{
+                    data: [customerCount, prospectCount, inactiveCount],
+                    backgroundColor: ['rgba(16, 185, 129, 0.7)', 'rgba(245, 158, 11, 0.7)', 'rgba(148, 163, 184, 0.7)'],
+                    borderColor: ['#10b981', '#f59e0b', '#94a3b8'],
+                    borderWidth: 2
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }, scales: { r: { ticks: { display: false }, grid: { color: '#e2e8f0' } } } }
+        });
+
+        // Fulfillment Status - Horizontal Bar Chart
+        new Chart(document.getElementById('fulfillmentChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Pending', 'Processing', 'Shipped', 'Completed', 'Cancelled'],
+                datasets: [{
+                    data: [pendingOrders, processingOrders, shippedOrders, completedOrders, cancelledOrders],
+                    backgroundColor: ['#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#ef4444'],
+                    borderRadius: 4,
+                    barThickness: 14
+                }]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f0f4f8' } }, y: { ticks: { font: { size: 10 } }, grid: { display: false } } } }
+        });
+
+        // Contact Health - Pie Chart
+        new Chart(document.getElementById('contactHealthChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Active', 'Inactive'],
+                datasets: [{
+                    data: [activeContacts, inactiveContacts],
+                    backgroundColor: ['rgba(42, 157, 178, 0.8)', 'rgba(226, 232, 240, 0.9)'],
+                    borderColor: ['#2a9db2', '#cbd5e1'],
+                    borderWidth: 2,
+                    hoverOffset: 8
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+        });
+
+        // Contacts per Account - Line Area Chart
+        if (Object.keys(contactsPerAccount).length > 0) {
+            new Chart(document.getElementById('contactsPerAccountChart'), {
+                type: 'line',
+                data: {
+                    labels: Object.keys(contactsPerAccount),
+                    datasets: [{
+                        label: 'Contacts',
+                        data: Object.values(contactsPerAccount),
+                        fill: true,
+                        backgroundColor: 'rgba(42, 157, 178, 0.15)',
+                        borderColor: '#2a9db2',
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#2a9db2',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#f0f4f8' } },
+                        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function scrollSlider(direction) {
+            const container = document.getElementById('accountsGridContainer');
+            const shiftVal = 340; 
+            container.scrollLeft += (direction === 'left' ? -shiftVal : shiftVal);
+        }
+
+        function filterPortfolioCards() {
+            let filter = document.getElementById("globalPortfolioSearch").value.toLowerCase();
+            document.querySelectorAll(".slider-account-card").forEach(card => {
+                card.style.setProperty("display", card.textContent.toLowerCase().includes(filter) ? "flex" : "none", "important");
+            });
+        }
+    </script>
+</body>
+</html>
+

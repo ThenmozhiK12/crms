@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sales Rep Portal | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --danger-soft: #fce4ec;
+            --danger-text: #c2185b;
+            --success-soft: #e8f8f5;
+            --success-text: #008f5a;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        
+        .card {
+            border-radius: 12px;
+            border: 1px solid #e3ebf3;
+            background: var(--surface);
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+        }
+        .kpi-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px; }
+        .kpi-value { font-size: 1.5rem; font-weight: 700; color: var(--primary-brand); margin-top: 5px; }
+
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            margin-bottom: 30px;
+            border: 1px solid var(--border-soft);
+        }
+
+        /* Unified table layouts */
+        .table > tbody > tr > td,
+        .table > thead > tr > th {
+            padding: 10px 8px !important;
+        }
+        .table thead th { 
+            background-color: var(--surface-head) !important; 
+            color: #4f5f6f; 
+            font-weight: 600; 
+            white-space: nowrap;
+        }
+
+        .badge-status { font-size: 10px; font-weight: 600; padding: 3px 6px; border-radius: 4px; text-transform: uppercase; }
+        
+        .btn-interact-custom { 
+            border-radius: 6px; 
+            font-size: 0.8rem; 
+            padding: 4px 12px; 
+            white-space: nowrap; 
+            transition: all 0.2s ease-in-out; 
+            border: 1px solid var(--border-soft);
+            background-color: var(--surface);
+            color: #4f5f6f;
+            font-weight: 600;
+            outline: none;
+        }
+        .btn-interact-custom:hover { 
+            background-color: var(--accent-soft) !important; 
+            border-color: var(--accent-teal) !important; 
+            color: var(--accent-teal) !important; 
+        }
+        .btn-interact-custom:focus { outline: none; box-shadow: none; }
+
+        .form-select:focus, .form-control:focus { box-shadow: none; border-color: var(--border-soft); }
+        .btn-close:focus { box-shadow: none; }
+
+        .btn-info-eye { border: none; background: transparent; padding: 4px 8px; color: var(--accent-teal); transition: transform 0.2s, color 0.2s; display: inline-block; outline: none; }
+        .btn-info-eye:hover { color: var(--primary-brand); transform: scale(1.15); }
+        .btn-info-eye:focus { outline: none; box-shadow: none; }
+
+        .popover { max-width: 280px; box-shadow: 0 4px 12px rgba(31,45,58,0.12); border-radius: 8px; border: 1px solid var(--border-soft); }
+        .popover-header { font-weight: 700; font-size: 13px; background-color: var(--surface-head); border-bottom: 1px solid #e7edf4; }
+        .popover-body { font-size: 13px; color: #4a5568; }
+
+        .description-box { 
+            background: #f8fafc; 
+            border: 1px solid var(--border-soft); 
+            border-radius: 6px; 
+            padding: 10px 12px; 
+            font-size: 0.85rem; 
+            color: #334155; 
+            max-height: 100px; 
+            overflow-y: auto; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:replace="~{fragments/sidebar :: salesrep-sidebar}"></div>
+
+            <main class="main-content">
+                <h3 class="mb-4">Sales Representative Workspace</h3>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Total Pipeline</div>
+                            <div class="kpi-value format-currency-value" th:data-raw-val="${totalPipelineValue != null ? totalPipelineValue : 0}">₹0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Active Opportunities</div>
+                            <div class="kpi-value" th:text="${activeOppsCount}">0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Win Rate</div>
+                            <div class="kpi-value" th:text="${conversionRate + '%'}">0.0%</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-4">
+                            <div class="kpi-title">Closed Won</div>
+                            <div class="kpi-value" th:text="${closedWonCount}">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold m-0" style="color: var(--primary-brand);">
+                            <i class="fas fa-list-check me-2" style="color: var(--accent-teal);"></i>My Live Assignment Feed
+                        </h5>
+                        <div>
+                            <select id="statusFilter" class="form-select form-select-sm" style="border-radius: 6px; width: 160px; font-size: 0.85rem;">
+                                <option value="ALL">All Statuses</option>
+                                <option value="ASSIGNED">Assigned</option>
+                                <option value="CONTACTED">Contacted</option>
+                                <option value="DNP">DNP</option>
+                                <option value="QUALIFIED">Qualified</option>
+                                <option value="LOST">Lost</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 w-100" id="leadsTable" style="table-layout: auto;">
+                            <thead class="text-secondary">
+                                <tr>
+                                    <th>Lead Name</th>
+                                    <th>Company Name</th>
+                                    <th>Contact Info</th>
+                                    <th class="text-center">Details</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="lead : ${myLeads}" 
+                                    th:data-status="${lead.leadStatus != null ? lead.leadStatus.name() : 'ASSIGNED'}"
+                                    th:data-source="${lead.source != null ? #strings.toUpperCase(lead.source) : 'OTHER'}">
+                                    <td class="fw-semibold" style="color: var(--primary-brand);" th:text="${lead.leadName}">John Doe</td>
+                                    <td class="fw-semibold text-secondary" th:text="${lead.companyName != null && !lead.companyName.isEmpty() ? lead.companyName : '---'}">Acme Corp</td>
+                                    <td class="text-secondary" th:text="${lead.contactInfo != null ? lead.contactInfo : '---'}">info@example.com</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn-info-eye" 
+                                                data-bs-toggle="popover" 
+                                                data-bs-placement="left"
+                                                th:data-bs-title="${lead.leadName != null ? lead.leadName : 'Lead Info'}"
+                                                th:data-bs-content="${'Source: ' + (lead.source != null ? lead.source : 'N/A') + ' — ' + (lead.description != null && !lead.description.isEmpty() ? lead.description : 'No description available.')}">
+                                            <i class="fas fa-circle-info fa-lg"></i>
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <div th:id="'status-display-' + ${lead.leadId}">
+                                            <span th:if="${lead.leadStatus != null && lead.leadStatus.name() == 'ASSIGNED'}" class="badge bg-warning text-dark badge-status">ASSIGNED</span>
+                                            <span th:if="${lead.leadStatus != null && lead.leadStatus.name() == 'CONTACTED'}" class="badge text-white badge-status" style="background-color: var(--accent-teal);">CONTACTED</span>
+                                            <span th:if="${lead.leadStatus != null && lead.leadStatus.name() == 'QUALIFIED'}" class="badge bg-success text-white badge-status">QUALIFIED</span>
+                                            <span th:if="${lead.leadStatus != null && lead.leadStatus.name() == 'LOST'}" class="badge bg-secondary text-white badge-status">LOST</span>
+                                            <span th:if="${lead.leadStatus != null && lead.leadStatus.name() == 'NEW'}" class="badge bg-dark text-white badge-status">NEW</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-interact-custom"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#workflowModal"
+                                                th:data-id="${lead.leadId}"
+                                                th:data-name="${lead.leadName}"
+                                                th:data-company="${lead.companyName}"
+                                                th:data-desc="${lead.description}"
+                                                th:data-status="${lead.leadStatus != null ? lead.leadStatus.name() : 'ASSIGNED'}"
+                                                onclick="populateWorkflowModal(this)">
+                                            <i class="fas fa-sliders-h me-1"></i> Interact
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(myLeads)}">
+                                    <td colspan="6" class="text-center text-muted py-4 small fw-semibold">No leads currently routed to your queue portfolio.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal fade" id="workflowModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow" style="border-radius: 12px; overflow: hidden;">
+                <form th:action="@{/salesrep/update-lead}" method="post" onsubmit="saveNotesLocally()">
+                    <div class="modal-header py-3 px-4" style="background-color: var(--surface-head); border-bottom: 1px solid var(--border-soft);">
+                        <h5 class="fw-bold m-0" style="color: var(--primary-brand);">
+                            <i class="fas fa-sliders me-2" style="color: var(--accent-teal);"></i>Interaction Hub: <span id="modalLeadName">Lead Profile</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4" style="max-height: none; overflow: visible;">
+                        <input type="hidden" name="leadId" id="modalLeadId">
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-secondary small">Company</label>
+                                <div id="modalCompanyName" class="fw-bold" style="color: var(--primary-brand);">---</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-secondary small">Lead Status</label>
+                                <select name="status" id="modalStatusSelect" class="form-select form-select-sm" style="border-radius: 6px;" onchange="toggleQualificationFields(this.value)" required>
+                                    <option value="ASSIGNED">ASSIGNED</option>
+                                    <option value="CONTACTED">CONTACTED</option>
+                                    <option value="DNP">DNP (Did Not Pick)</option>
+                                    <option value="QUALIFIED">QUALIFIED (Convert)</option>
+                                    <option value="LOST">LOST</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-secondary small">Description</label>
+                                <div id="modalDescription" class="text-secondary small" style="max-height: 60px; overflow-y: auto;">No description.</div>
+                            </div>
+                        </div>
+
+                        <div id="qualificationFieldsContainer" class="p-3 mb-3" style="background: var(--success-soft); border: 1px solid #b2dfdb; border-radius: 8px; display: none;">
+                            <h6 class="fw-bold mb-3" style="color: var(--success-text); font-size: 0.85rem;"><i class="fas fa-bolt me-1"></i>Convert to Opportunity</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold text-secondary small">Opportunity Name <span class="text-muted fw-normal">(service type)</span></label>
+                                    <input type="text" name="accountName" id="modalAccountNameInput" class="form-control form-control-sm" style="border-radius: 6px;" placeholder="e.g. Cloud Migration, ERP Setup...">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold text-secondary small">Estimated Deal Value</label>
+                                    <div class="input-group input-group-sm">
+                                        <select name="currency" class="form-select" style="max-width: 75px; border-radius: 6px 0 0 6px; font-size: 0.8rem;">
+                                            <option value="INR" selected>₹</option>
+                                            <option value="USD">$</option>
+                                            <option value="EUR">€</option>
+                                            <option value="GBP">£</option>
+                                        </select>
+                                        <input type="number" name="value" id="modalValueInput" class="form-control" style="border-radius: 0 6px 6px 0;" step="0.01" placeholder="0.00">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="form-label fw-semibold text-secondary small">My Personal Notes <span class="text-muted fw-normal">(saved locally)</span></label>
+                            <textarea id="modalNotesTextArea" class="form-control" rows="2" style="border-radius: 8px; font-size: 0.85rem;" placeholder="Call logs, follow-up reminders..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top py-3 px-4">
+                        <button type="button" class="btn btn-outline-secondary fw-semibold px-4" style="border-radius: 6px;" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white fw-semibold px-4" style="background-color: var(--accent-teal); border-radius: 6px;">
+                            <i class="fas fa-check me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/currency-formatter.js}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Initialize popovers with click toggle
+            var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+            popoverTriggerList.map(function (el) {
+                return new bootstrap.Popover(el, { trigger: 'click', html: false });
+            });
+            // Close popover when clicking elsewhere
+            document.addEventListener('click', function(e) {
+                popoverTriggerList.forEach(function(el) {
+                    if (!el.contains(e.target)) {
+                        var popover = bootstrap.Popover.getInstance(el);
+                        if (popover) popover.hide();
+                    }
+                });
+            });
+
+            // DNP local state restoration
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith("lead_dnp_")) {
+                    const id = key.replace("lead_dnp_", "");
+                    const element = document.getElementById("status-display-" + id);
+                    if (element && localStorage.getItem(key) === "true") {
+                        element.innerHTML = '<span class="badge bg-danger text-white badge-status">CONTACTED (DNP)</span>';
+                    }
+                }
+            }
+
+            // Status filter logic
+            document.getElementById('statusFilter').addEventListener('change', function() {
+                const filter = this.value;
+                const rows = document.querySelectorAll('#leadsTable tbody tr[data-status]');
+                rows.forEach(row => {
+                    const rowStatus = row.getAttribute('data-status');
+                    const leadId = row.querySelector('[data-bs-toggle="modal"]') ? row.querySelector('[data-bs-toggle="modal"]').getAttribute('data-id') : null;
+                    const isDnp = leadId && localStorage.getItem("lead_dnp_" + leadId) === "true";
+                    
+                    if (filter === 'ALL') {
+                        row.style.display = '';
+                    } else if (filter === 'DNP') {
+                        row.style.display = (isDnp && rowStatus === 'CONTACTED') ? '' : 'none';
+                    } else if (filter === 'CONTACTED') {
+                        row.style.display = (rowStatus === 'CONTACTED' && !isDnp) ? '' : 'none';
+                    } else {
+                        row.style.display = (rowStatus === filter) ? '' : 'none';
+                    }
+                });
+            });
+        });
+
+        function toggleQualificationFields(value) {
+            const container = document.getElementById('qualificationFieldsContainer');
+            const accountInput = document.getElementById('modalAccountNameInput');
+            const valueInput = document.getElementById('modalValueInput');
+
+            if (value === 'QUALIFIED') {
+                container.style.display = 'block';
+                accountInput.required = true;
+                valueInput.required = true;
+            } else {
+                container.style.display = 'none';
+                accountInput.required = false;
+                valueInput.required = false;
+            }
+        }
+
+        function populateWorkflowModal(element) {
+            const leadId = element.getAttribute('data-id');
+            const leadName = element.getAttribute('data-name');
+            const companyName = element.getAttribute('data-company');
+            const description = element.getAttribute('data-desc');
+            let status = element.getAttribute('data-status');
+
+            document.getElementById('modalLeadId').value = leadId;
+            document.getElementById('modalLeadName').innerText = leadName ? leadName : "Lead Details";
+            document.getElementById('modalCompanyName').innerText = (companyName && companyName !== 'null' && companyName.trim() !== '') ? companyName : "---";
+            document.getElementById('modalDescription').innerText = (description && description !== 'null' && description.trim() !== '') ? description : "No detailed inquiry logs recorded.";
+            
+            const selectEl = document.getElementById('modalStatusSelect');
+            
+            // Disable downgrade options if already qualified
+            const isQualified = (status === 'QUALIFIED');
+            Array.from(selectEl.options).forEach(opt => {
+                if (['ASSIGNED', 'CONTACTED', 'DNP'].includes(opt.value)) {
+                    opt.disabled = isQualified;
+                }
+            });
+
+            if (localStorage.getItem("lead_dnp_" + leadId) === "true" && status === "CONTACTED") {
+                selectEl.value = "DNP";
+            } else {
+                selectEl.value = status ? status.toUpperCase() : "ASSIGNED";
+            }
+
+            document.getElementById('modalNotesTextArea').value = localStorage.getItem("lead_notes_" + leadId) || "";
+            toggleQualificationFields(selectEl.value);
+        }
+
+        function saveNotesLocally() {
+            const id = document.getElementById('modalLeadId').value;
+            const textValue = document.getElementById('modalNotesTextArea').value;
+            const selectStatus = document.getElementById('modalStatusSelect').value;
+
+            if (textValue.trim() !== "") {
+                localStorage.setItem("lead_notes_" + id, textValue);
+            } else {
+                localStorage.removeItem("lead_notes_" + id);
+            }
+
+            if (selectStatus === "DNP") {
+                localStorage.setItem("lead_dnp_" + id, "true");
+            } else {
+                localStorage.removeItem("lead_dnp_" + id);
+            }
+        }
+    </script>
+</body>
+</html>

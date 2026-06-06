@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Payment History | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <style>
+        :root { 
+            --primary-brand: #2c3e50;
+            --accent-teal: #2a9db2;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --success-green: #008f5a;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: #1f2d3a; }
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            border: 1px solid var(--border-soft);
+        }
+        .table > tbody > tr > td, .table > thead > tr > th { padding: 12px 14px !important; vertical-align: middle; }
+        .table thead th { background-color: var(--surface-head) !important; color: #4f5f6f; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.3px; }
+        .table tbody td { font-size: 0.88rem; }
+        .summary-item { text-align: center; }
+        .summary-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+        .summary-value { font-size: 1.1rem; font-weight: 700; color: var(--primary-brand); margin-top: 3px; }
+        .btn-back { font-size: 0.8rem; font-weight: 600; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface); color: var(--text-muted); text-decoration: none; }
+        .btn-back:hover { background: var(--surface-head); color: var(--primary-brand); }
+        .timeline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-teal); display: inline-block; margin-right: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <div th:replace="~{fragments/sidebar :: billing-sidebar}"></div>
+
+            <main class="main-content">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <h4 class="m-0 fw-bold">
+                        <i class="fas fa-history me-2" style="color: var(--accent-teal);"></i>Payment History
+                        <span class="text-muted fw-normal" style="font-size: 0.85rem;" th:text="'— INV-' + ${invoiceId}"></span>
+                    </h4>
+                    <a th:href="@{/billing/invoices}" class="btn-back">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Invoices
+                    </a>
+                </div>
+
+                <!-- Invoice Summary -->
+                <div class="card-panel mb-4" th:if="${invoice != null}">
+                    <div class="row text-center">
+                        <div class="col summary-item">
+                            <div class="summary-label">Total Amount</div>
+                            <div class="summary-value" th:text="'₹' + ${#numbers.formatDecimal(invoice.amountDue != null ? invoice.amountDue : 0, 1, 2)}">₹0</div>
+                        </div>
+                        <div class="col summary-item">
+                            <div class="summary-label">Total Paid</div>
+                            <div class="summary-value" style="color: var(--success-green);" th:text="'₹' + ${#numbers.formatDecimal(invoice.amountPaid != null ? invoice.amountPaid : 0, 1, 2)}">₹0</div>
+                        </div>
+                        <div class="col summary-item">
+                            <div class="summary-label">Balance</div>
+                            <div class="summary-value" th:with="bal=${(invoice.amountDue != null ? invoice.amountDue : T(java.math.BigDecimal).ZERO).subtract(invoice.amountPaid != null ? invoice.amountPaid : T(java.math.BigDecimal).ZERO)}"
+                                 th:style="${bal.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'color: #e67e22;' : 'color: var(--success-green);'"
+                                 th:text="'₹' + ${#numbers.formatDecimal(bal, 1, 2)}">₹0</div>
+                        </div>
+                        <div class="col summary-item">
+                            <div class="summary-label">Status</div>
+                            <div class="mt-1">
+                                <span th:if="${invoice.paymentStatus.name() == 'PAID'}" class="badge bg-success" style="font-size: 11px;">PAID</span>
+                                <span th:if="${invoice.paymentStatus.name() == 'UNPAID'}" class="badge bg-warning text-dark" style="font-size: 11px;">UNPAID</span>
+                                <span th:if="${invoice.paymentStatus.name() == 'OVERDUE'}" class="badge bg-danger" style="font-size: 11px;">OVERDUE</span>
+                                <span th:if="${invoice.paymentStatus.name() == 'PARTIALLY_PAID'}" class="badge bg-info" style="font-size: 11px;">PARTIAL</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Logs Table -->
+                <div class="card-panel">
+                    <h6 class="fw-bold mb-3" style="color: var(--primary-brand);">
+                        <i class="fas fa-list-ul me-2" style="color: var(--accent-teal);"></i>Payment Records
+                    </h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date & Time</th>
+                                    <th>Amount Paid</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="log, iter : ${logs}">
+                                    <td>
+                                        <span class="timeline-dot"></span>
+                                        <span class="fw-semibold" th:text="${iter.count}">1</span>
+                                    </td>
+                                    <td>
+                                        <span th:text="${#temporals.format(log.paymentDate, 'dd MMM yyyy')}">25 May 2026</span>
+                                        <span class="text-muted small ms-1" th:text="${#temporals.format(log.paymentDate, 'hh:mm a')}">10:30 AM</span>
+                                    </td>
+                                    <td class="fw-bold" style="color: var(--success-green);" th:text="'₹' + ${#numbers.formatDecimal(log.amountPaid, 1, 2)}">₹0</td>
+                                    <td class="text-muted small" th:text="${log.remarks}">Payment recorded</td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(logs)}">
+                                    <td colspan="4" class="text-center text-muted py-4 small fw-semibold">No payments recorded yet for this invoice.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

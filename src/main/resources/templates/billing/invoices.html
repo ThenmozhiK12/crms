@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoices | Billing Admin | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --success-green: #008f5a;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            margin-bottom: 30px;
+            border: 1px solid var(--border-soft);
+        }
+        .table > tbody > tr > td, .table > thead > tr > th { padding: 12px 10px !important; vertical-align: middle; }
+        .table thead th { background-color: var(--surface-head) !important; color: #4f5f6f; font-weight: 600; white-space: nowrap; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.3px; }
+        .table tbody td { font-size: 0.85rem; }
+        .badge-status { font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; }
+        .filter-btn { font-size: 0.72rem; font-weight: 600; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border-soft); background: var(--surface); color: var(--text-muted); transition: all 0.2s; cursor: pointer; }
+        .filter-btn:hover, .filter-btn.active { background: var(--accent-teal); color: #fff; border-color: var(--accent-teal); }
+        .order-link { color: var(--accent-teal); text-decoration: none; font-weight: 600; }
+        .order-link:hover { color: #1d7a8a; text-decoration: underline; }
+        .due-warning { font-size: 10px; color: #e74c3c; font-weight: 600; }
+        .due-soon { font-size: 10px; color: #f59e0b; font-weight: 600; }
+        .balance-zero { color: var(--success-green); font-weight: 600; }
+        .balance-pending { color: #e67e22; font-weight: 600; }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+
+        /* Expandable drawer */
+        .drawer-toggle-btn { font-size: 18px; color: #94a3b8; cursor: pointer; transition: color 0.2s; text-decoration: none; font-weight: bold; display: inline-block; }
+        .drawer-toggle-btn:hover { color: var(--accent-teal); }
+        .invoice-drawer-row { background-color: #fafbfc !important; display: none; }
+        .drawer-inner-card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 8px; padding: 18px; }
+        .drawer-section-title { font-size: 12px; font-weight: 700; color: var(--primary-brand); letter-spacing: 0.5px; margin-bottom: 12px; border-bottom: 1px solid var(--border-soft); padding-bottom: 5px; }
+
+        .btn-record-pay {
+            font-size: 0.78rem; font-weight: 600; padding: 7px 16px;
+            border-radius: 6px; border: none; background: var(--accent-teal); color: #fff;
+            transition: all 0.2s;
+        }
+        .btn-record-pay:hover { background: #238a9c; color: #fff; }
+        .btn-record-pay:disabled { background: #c8d6e0; cursor: not-allowed; }
+
+        .history-scroll { max-height: 180px; overflow-y: auto; border: 1px solid var(--border-soft); border-radius: 6px; background: var(--surface); }
+        .history-scroll table { margin-bottom: 0; font-size: 12px; }
+        .history-scroll thead th { position: sticky; top: 0; background: var(--surface-head) !important; z-index: 5; padding: 6px 8px !important; font-size: 0.7rem; }
+        .history-scroll tbody td { padding: 6px 8px !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Success Toast -->
+    <div class="toast-container">
+        <div th:if="${successMsg}" class="toast show align-items-center text-bg-success border-0" role="alert" id="successToast">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold">
+                    <i class="fas fa-check-circle me-2"></i><span th:text="${successMsg}">Success</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <div th:replace="~{fragments/sidebar :: billing-sidebar}"></div>
+
+            <main class="main-content">
+                <h3 class="mb-4">Invoices <span class="text-muted small" th:text="'(' + ${currency} + ' Region)'"></span></h3>
+
+                <div class="card-panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold m-0" style="color: var(--primary-brand);">
+                            <i class="fas fa-receipt me-2" style="color: var(--accent-teal);"></i>All Invoices
+                        </h5>
+                        <div class="d-flex gap-2 align-items-center">
+                            <span class="text-muted small fw-semibold me-1">Filter:</span>
+                            <button class="filter-btn active" data-filter="ALL">All</button>
+                            <button class="filter-btn" data-filter="UNPAID">Unpaid</button>
+                            <button class="filter-btn" data-filter="PARTIALLY_PAID">Partial</button>
+                            <button class="filter-btn" data-filter="PAID">Paid</button>
+                            <button class="filter-btn" data-filter="OVERDUE">Overdue</button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30px;"></th>
+                                    <th>Order #</th>
+                                    <th>Invoice Date</th>
+                                    <th>Due Date</th>
+                                    <th>Total Amount</th>
+                                    <th>Paid</th>
+                                    <th>Balance</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <th:block th:each="inv : ${invoices}">
+                                <tr th:data-status="${inv.paymentStatus.name()}">
+                                    <td>
+                                        <a href="javascript:void(0)" class="drawer-toggle-btn" th:data-target="'#drawer-' + ${inv.invoiceId}">⤷</a>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{/billing/sales-orders(highlight=${inv.orderId})}" class="order-link" th:text="'ORD-' + ${inv.orderId}">ORD-1</a>
+                                    </td>
+                                    <td th:text="${inv.invoiceDate}">2024-01-01</td>
+                                    <td>
+                                        <span th:text="${inv.dueDate}">2024-02-01</span>
+                                        <div th:if="${inv.paymentStatus.name() != 'PAID' && inv.dueDate != null}" th:with="daysLeft=${T(java.time.temporal.ChronoUnit).DAYS.between(T(java.time.LocalDate).now(), inv.dueDate)}">
+                                            <span th:if="${daysLeft < 0}" class="due-warning"><i class="fas fa-exclamation-circle me-1"></i>Overdue</span>
+                                            <span th:if="${daysLeft >= 0 && daysLeft <= 5}" class="due-soon"><i class="fas fa-clock me-1"></i>Due in <span th:text="${daysLeft}">3</span>d</span>
+                                        </div>
+                                    </td>
+                                    <td class="fw-semibold" th:text="'₹' + ${#numbers.formatDecimal(inv.amountDue, 1, 2)}">₹0</td>
+                                    <td style="color: var(--success-green); font-weight: 600;" th:text="'₹' + ${#numbers.formatDecimal(inv.amountPaid, 1, 2)}">₹0</td>
+                                    <td th:with="bal=${inv.amountDue.subtract(inv.amountPaid)}"
+                                        th:classappend="${bal.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'balance-pending' : 'balance-zero'" 
+                                        th:text="'₹' + ${#numbers.formatDecimal(bal, 1, 2)}">₹0</td>
+                                    <td>
+                                        <span th:if="${inv.paymentStatus.name() == 'PAID'}" class="badge bg-success badge-status">PAID</span>
+                                        <span th:if="${inv.paymentStatus.name() == 'UNPAID'}" class="badge bg-warning text-dark badge-status">UNPAID</span>
+                                        <span th:if="${inv.paymentStatus.name() == 'OVERDUE'}" class="badge bg-danger badge-status">OVERDUE</span>
+                                        <span th:if="${inv.paymentStatus.name() == 'PARTIALLY_PAID'}" class="badge bg-info badge-status">PARTIAL</span>
+                                    </td>
+                                </tr>
+
+                                <!-- Expandable Drawer Row -->
+                                <tr th:id="'drawer-' + ${inv.invoiceId}" class="invoice-drawer-row">
+                                    <td colspan="8" class="p-3">
+                                        <div class="row g-3">
+                                            <!-- Left: Record Payment -->
+                                            <div class="col-md-5">
+                                                <div class="drawer-inner-card h-100">
+                                                    <div class="drawer-section-title"><i class="fas fa-coins me-2" style="color: var(--accent-teal);"></i>RECORD PAYMENT</div>
+                                                    <div th:if="${inv.paymentStatus.name() == 'PAID'}">
+                                                        <div class="text-center py-3">
+                                                            <i class="fas fa-check-circle fa-2x mb-2" style="color: var(--success-green);"></i>
+                                                            <div class="small fw-bold text-muted">Fully Paid</div>
+                                                        </div>
+                                                    </div>
+                                                    <form th:unless="${inv.paymentStatus.name() == 'PAID'}" th:action="@{/billing/update-invoice-payment}" method="post">
+                                                        <input type="hidden" name="invoiceId" th:value="${inv.invoiceId}">
+                                                        <div class="mb-2">
+                                                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                                                <span>Outstanding:</span>
+                                                                <span class="fw-bold" style="color: #e67e22;" th:text="'₹' + ${#numbers.formatDecimal(inv.amountDue.subtract(inv.amountPaid), 1, 2)}">₹0</span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-bold text-secondary mb-1">Amount Received (₹)</label>
+                                                            <input type="number" name="amountPaid" step="0.01" min="0.01" 
+                                                                   th:max="${inv.amountDue.subtract(inv.amountPaid)}"
+                                                                   th:placeholder="'Max: ₹' + ${#numbers.formatDecimal(inv.amountDue.subtract(inv.amountPaid), 1, 2)}"
+                                                                   class="form-control form-control-sm" required>
+                                                        </div>
+                                                        <button type="submit" class="btn btn-record-pay w-100">
+                                                            <i class="fas fa-save me-1"></i>Save Payment
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+
+                                            <!-- Right: Payment History -->
+                                            <div class="col-md-7">
+                                                <div class="drawer-inner-card h-100">
+                                                    <div class="drawer-section-title"><i class="fas fa-history me-2" style="color: var(--success-green);"></i>PAYMENT HISTORY</div>
+                                                    <div class="history-scroll">
+                                                        <table class="table align-middle">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>#</th>
+                                                                    <th>Date</th>
+                                                                    <th>Amount</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <tr th:each="log, iter : ${logsMap.get(inv.invoiceId)}">
+                                                                    <td class="fw-semibold" th:text="${iter.count}">1</td>
+                                                                    <td th:text="${#temporals.format(log.paymentDate, 'dd MMM yyyy, hh:mm a')}">25 May 2026</td>
+                                                                    <td class="fw-bold" style="color: var(--success-green);" th:text="'₹' + ${#numbers.formatDecimal(log.amountPaid, 1, 2)}">₹0</td>
+                                                                </tr>
+                                                                <tr th:if="${logsMap.get(inv.invoiceId) == null || logsMap.get(inv.invoiceId).isEmpty()}">
+                                                                    <td colspan="3" class="text-center text-muted py-3 small">No payments recorded yet.</td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </th:block>
+
+                                <tr th:if="${#lists.isEmpty(invoices)}">
+                                    <td colspan="8" class="text-center text-muted py-4 small fw-semibold">No invoices found for your region.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-hide toast
+        const toast = document.getElementById('successToast');
+        if (toast) { setTimeout(function() { toast.classList.remove('show'); }, 4000); }
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const filter = this.dataset.filter;
+                document.querySelectorAll('tbody tr[data-status]').forEach(function(row) {
+                    const drawer = row.nextElementSibling;
+                    if (filter === 'ALL' || row.dataset.status === filter) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                        if (drawer && drawer.classList.contains('invoice-drawer-row')) drawer.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Drawer toggle
+        document.querySelectorAll('.drawer-toggle-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const target = document.querySelector(this.dataset.target);
+                if (target.style.display === 'table-row') {
+                    target.style.display = 'none';
+                    this.textContent = '⤷';
+                } else {
+                    document.querySelectorAll('.invoice-drawer-row').forEach(r => r.style.display = 'none');
+                    document.querySelectorAll('.drawer-toggle-btn').forEach(b => b.textContent = '⤷');
+                    target.style.display = 'table-row';
+                    this.textContent = '⤶';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

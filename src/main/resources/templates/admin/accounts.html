@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Accounts</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" th:href="@{/css/crms-theme.css}">
+    <style>
+        :root { --purple-deep: #2c3e50; --purple-soft: #34495e; --purple-light: #eaf2f8; --lavender-bg: #f4f6f9; --surface: #ffffff; --text-heading: #1a2332; --text-body: #5a6c7d; --text-muted: #95a5b6; --accent-green: #27ae60; --accent-red: #e74c3c; --accent-teal: #2a9db2; --radius: 18px; --shadow: 0 4px 20px rgba(44,62,80,0.06); }
+        body { background-color: var(--lavender-bg); font-family: 'Inter', sans-serif; color: var(--text-body); }
+        .main-content { margin-left: 16.66%; padding: 24px 28px; width: calc(100% - 16.66%); }
+        .dash-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border: none; padding: 20px; transition: transform 0.2s, box-shadow 0.2s; }
+        .dash-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(44,62,80,0.1); }
+        .kpi-block { text-align: center; padding: 20px 16px; position: relative; overflow: hidden; }
+        .kpi-block::before { content: ''; position: absolute; top: -20px; right: -20px; width: 60px; height: 60px; border-radius: 50%; opacity: 0.08; }
+        .kpi-block .kpi-val { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+        .kpi-block .kpi-lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; color: var(--text-muted); }
+        .kpi-block .kpi-trend { font-size: 0.6rem; margin-top: 6px; padding: 2px 8px; border-radius: 10px; display: inline-block; font-weight: 600; }
+        .card-header-custom { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .card-header-custom h6 { font-size: 0.82rem; font-weight: 700; color: var(--text-heading); margin: 0; }
+        .card-header-custom .badge-pill { font-size: 0.6rem; padding: 3px 10px; border-radius: 10px; font-weight: 600; }
+        .table thead th { background-color: #edf3f8 !important; color: #4f5f6f; font-weight: 600; font-size: 0.75rem; border: none; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.5px; }
+        .table tbody td { font-size: 0.8rem; vertical-align: middle; border-color: #f0f4f8; }
+        .table tbody tr:hover { background-color: #f8fbfd; }
+        .btn-act { font-size: 0.7rem; padding: 4px 10px; border-radius: 8px; font-weight: 600; }
+        .badge-assign { font-size: 0.68rem; padding: 4px 10px; border-radius: 8px; font-weight: 600; }
+        .accounts-table-wrapper { max-height: 380px; overflow-y: auto; }
+        .accounts-table-wrapper::-webkit-scrollbar { width: 6px; }
+        .accounts-table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 3px; }
+        .accounts-table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .accounts-table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .welcome-section { margin-bottom: 24px; }
+        .welcome-section h2 { font-size: 1.4rem; font-weight: 800; color: var(--text-heading); }
+        .welcome-section h2 span { color: var(--purple-deep); }
+        .welcome-section p { font-size: 0.78rem; color: var(--text-muted); margin: 0; }
+    </style>
+</head>
+<body>
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div th:replace="~{fragments/sidebar :: admin-sidebar}"></div>
+
+        <main class="main-content">
+            <!-- Header -->
+            <div class="welcome-section d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-building me-2" style="color: var(--accent-teal);"></i><span>Accounts</span> Management</h2>
+                    <p>Manage and assign account managers and billing admins.</p>
+                </div>
+            </div>
+
+            <!-- Alerts -->
+            <div th:if="${param.assigned}" class="alert alert-success alert-dismissible fade show py-2 small mb-3" style="border-radius:12px; border:none; font-size:0.78rem;">
+                <i class="fas fa-check-circle me-1"></i> Assignment updated for Account ID: <strong th:text="${param.assigned}"></strong>
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${param.unassigned}" class="alert alert-info alert-dismissible fade show py-2 small mb-3" style="border-radius:12px; border:none; font-size:0.78rem;">
+                <i class="fas fa-unlink me-1"></i> Unassigned successfully for Account ID: <strong th:text="${param.unassigned}"></strong>
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${param.deleted}" class="alert alert-warning alert-dismissible fade show py-2 small mb-3" style="border-radius:12px; border:none; font-size:0.78rem;">
+                <i class="fas fa-trash me-1"></i> Account deleted successfully.
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div style="border-radius: 12px; border: 1px solid #e3ebf3; background: var(--surface); box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08); padding: 20px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: #667085; text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px;">Total Accounts</div>
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #2c3e50; margin-top: 5px;" th:text="${totalAccounts}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div style="border-radius: 12px; border: 1px solid #e3ebf3; background: var(--surface); box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08); padding: 20px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: #667085; text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px;">Manager Assigned</div>
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #2c3e50; margin-top: 5px;" th:text="${assignedManagers != null ? assignedManagers : 0}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div style="border-radius: 12px; border: 1px solid #e3ebf3; background: var(--surface); box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08); padding: 20px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: #667085; text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px;">Billing Assigned</div>
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #2c3e50; margin-top: 5px;" th:text="${assignedBilling != null ? assignedBilling : 0}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div style="border-radius: 12px; border: 1px solid #e3ebf3; background: var(--surface); box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08); padding: 20px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: #667085; text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px;">Unassigned</div>
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #2c3e50; margin-top: 5px;" th:text="${unassignedAccounts != null ? unassignedAccounts : 0}">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accounts Table -->
+            <div class="dash-card">
+                <div class="card-header-custom">
+                    <h6><i class="fas fa-list me-2" style="color:var(--purple-soft);"></i>All Accounts</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge-pill" style="background:var(--purple-light); color:var(--purple-deep);" th:text="${totalAccounts} + ' total'">0 total</span>
+                        <input type="text" id="searchAcct" class="form-control form-control-sm" placeholder="Search..." style="width:160px; border-radius:10px; font-size:0.75rem; border:1px solid #e2e8f0;">
+                    </div>
+                </div>
+
+                <div class="accounts-table-wrapper">
+                    <table class="table table-hover align-middle mb-0" id="acctTable">
+                        <thead style="position:sticky; top:0; z-index:1;">
+                            <tr>
+                                <th>ID</th>
+                                <th>Account Name</th>
+                                <th>Currency</th>
+                                <th>Account Manager</th>
+                                <th>Billing Admin</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="a : ${accounts}">
+                                <td><span class="fw-bold" th:text="${a.accountId}" style="color:var(--purple-deep);">1</span></td>
+                                <td class="fw-semibold" th:text="${a.accountName != null ? a.accountName : '---'}">Name</td>
+                                <td><span class="badge bg-info text-dark" style="font-size:0.68rem;" th:text="${a.currency != null ? a.currency : '---'}">---</span></td>
+                                <td>
+                                    <span th:if="${a.accountManagerId != null}" class="badge bg-success badge-assign"><i class="fas fa-check-circle me-1"></i>Assigned (ID: <span th:text="${a.accountManagerId}"></span>)</span>
+                                    <span th:if="${a.accountManagerId == null}" class="badge bg-warning text-dark badge-assign"><i class="fas fa-clock me-1"></i>Unassigned</span>
+                                </td>
+                                <td>
+                                    <span th:if="${a.billingAdminId != null}" class="badge bg-success badge-assign"><i class="fas fa-check-circle me-1"></i>Assigned (ID: <span th:text="${a.billingAdminId}"></span>)</span>
+                                    <span th:if="${a.billingAdminId == null}" class="badge bg-warning text-dark badge-assign"><i class="fas fa-clock me-1"></i>Unassigned</span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-outline-primary btn-act" data-bs-toggle="modal"
+                                            th:data-bs-target="'#assignModal' + ${a.accountId}">
+                                        <i class="fas fa-user-tag me-1"></i>Re-assign
+                                    </button>
+                                    <form th:action="@{/admin/delete-account}" method="post" class="d-inline" onsubmit="return confirm('Delete this account?');">
+                                        <input type="hidden" name="accountId" th:value="${a.accountId}">
+                                        <button type="submit" class="btn btn-outline-danger btn-act"><i class="fas fa-trash-alt"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(accounts)}">
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-2 d-block" style="opacity:0.3;"></i>
+                                    No accounts found.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Assign Modals (one per account) -->
+            <div th:each="a : ${accounts}">
+                <div class="modal fade" th:id="'assignModal' + ${a.accountId}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow" style="border-radius:16px;">
+                            <form th:action="@{/admin/assign-account}" method="post">
+                                <input type="hidden" name="accountId" th:value="${a.accountId}">
+                                <div class="modal-header py-3 px-4" style="background:var(--purple-light); border-bottom:1px solid #dde7f0; border-radius:16px 16px 0 0;">
+                                    <h6 class="fw-bold m-0" style="font-size:0.85rem; color:var(--text-heading);"><i class="fas fa-user-tag me-2" style="color:var(--accent-teal);"></i>Assign to: <span th:text="${a.accountName}">Account</span></h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold small">Account Manager</label>
+                                        <select name="accountManagerId" class="form-select form-select-sm" style="border-radius:10px;">
+                                            <option value="">-- Select Account Manager --</option>
+                                            <option th:each="m : ${accountManagers}" th:value="${m.id.intValue()}"
+                                                    th:selected="${a.accountManagerId != null && a.accountManagerId == m.id.intValue()}"
+                                                    th:text="${m.fullName != null ? m.fullName : m.username}">Manager</option>
+                                        </select>
+                                        <div th:if="${a.accountManagerId != null}" class="mt-1">
+                                            <form th:action="@{/admin/unassign-account}" method="post" class="d-inline">
+                                                <input type="hidden" name="accountId" th:value="${a.accountId}">
+                                                <input type="hidden" name="field" value="manager">
+                                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" style="font-size:0.75rem;">
+                                                    <i class="fas fa-unlink me-1"></i>Unassign Manager
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label fw-semibold small">Billing Admin</label>
+                                        <select name="billingAdminId" class="form-select form-select-sm" style="border-radius:10px;">
+                                            <option value="">-- Select Billing Admin --</option>
+                                            <option th:each="b : ${billingAdmins}" th:value="${b.id.intValue()}"
+                                                    th:selected="${a.billingAdminId != null && a.billingAdminId == b.id.intValue()}"
+                                                    th:text="${b.fullName != null ? b.fullName : b.username}">Billing</option>
+                                        </select>
+                                        <div th:if="${a.billingAdminId != null}" class="mt-1">
+                                            <form th:action="@{/admin/unassign-account}" method="post" class="d-inline">
+                                                <input type="hidden" name="accountId" th:value="${a.accountId}">
+                                                <input type="hidden" name="field" value="billing">
+                                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" style="font-size:0.75rem;">
+                                                    <i class="fas fa-unlink me-1"></i>Unassign Billing
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-top py-3 px-4">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" style="border-radius:10px;" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-sm fw-semibold" style="background:var(--purple-deep); color:#fff; border-radius:10px;"><i class="fas fa-save me-1"></i>Save Assignment</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('searchAcct').addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        document.querySelectorAll('#acctTable tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    });
+</script>
+</body>
+</html>
+

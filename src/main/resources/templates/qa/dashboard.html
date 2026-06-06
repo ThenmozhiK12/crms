@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Lead Qualification | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <style>
+        :root {
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --table-head: #edf3f8;
+            --text-muted: #667085;
+            --border-light: #e3ebf3;
+            --border-row: #ecf1f6;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; color: var(--primary-brand-deep); }
+
+        .card {
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            background: var(--surface);
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+        }
+        .table thead th {
+            background-color: var(--table-head);
+            color: var(--primary-brand);
+            border-bottom-color: #d9e4ef;
+            font-weight: 600;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .table tbody td { border-color: var(--border-row); font-size: 0.88rem; }
+        .table td, .table th { padding: 11px 14px; white-space: nowrap; vertical-align: middle; }
+        .table td { overflow: hidden; text-overflow: ellipsis; }
+        .table tbody tr:hover { background-color: #f8fbfd; }
+
+        .table-fixed-layout { table-layout: fixed; width: 100%; margin-bottom: 0 !important; }
+        .table-fixed-layout th:nth-child(1), .table-fixed-layout td:nth-child(1) { width: 18%; }
+        .table-fixed-layout th:nth-child(2), .table-fixed-layout td:nth-child(2) { width: 18%; }
+        .table-fixed-layout th:nth-child(3), .table-fixed-layout td:nth-child(3) { width: 26%; }
+        .table-fixed-layout th:nth-child(4), .table-fixed-layout td:nth-child(4) { width: 20%; }
+        .table-fixed-layout th:nth-child(5), .table-fixed-layout td:nth-child(5) { width: 12%; }
+        .table-fixed-layout th:nth-child(6), .table-fixed-layout td:nth-child(6) { width: 6%; }
+
+        .domain-bucket { background: var(--surface); border-radius: 12px; margin-bottom: 25px; border: 1px solid var(--border-light); box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08); }
+        .bucket-header { padding: 16px 25px; background: var(--surface); border-bottom: 1px solid var(--border-row); display: flex; justify-content: space-between; align-items: center; border-radius: 12px 12px 0 0; }
+        .bucket-body { max-height: 300px; overflow-y: auto; overflow-x: auto; padding: 0; }
+        .bucket-footer { padding: 16px 25px; background: #f8fafc; border-top: 1px solid var(--border-row); border-radius: 0 0 12px 12px; }
+
+        .import-zone { border: 2px dashed #cbd5e0; background: var(--surface); padding: 40px; text-align: center; border-radius: 12px; cursor: pointer; transition: 0.3s; }
+        .import-zone.dragover { border-color: var(--accent-teal); background: var(--accent-soft); }
+        .import-zone .btn-outline-primary { border-color: var(--accent-teal); color: var(--accent-teal); }
+        .import-zone .btn-outline-primary:hover { background: var(--accent-teal); color: #fff; }
+
+        .form-check-input:checked { background-color: var(--primary-brand); border-color: var(--primary-brand); }
+        .form-check-input:focus { box-shadow: 0 0 0 0.2rem rgba(42, 157, 178, 0.25); border-color: var(--accent-teal); }
+
+        .btn-group-toggle { background: #e2e8f0; border-radius: 8px; padding: 4px; display: inline-flex; }
+        .btn-toggle { border: none; padding: 6px 20px; border-radius: 6px; font-size: 14px; cursor: pointer; background: transparent; color: var(--primary-brand); }
+        .btn-toggle.active { background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-weight: 600; color: var(--accent-teal); }
+
+        .popover { max-width: 280px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; border: 1px solid #dee2e6; }
+        .popover-header { font-weight: 700; font-size: 13px; background-color: #f8f9fa; border-bottom: 1px solid #eee; }
+        .popover-body { font-size: 13px; color: #4a5568; white-space: normal; }
+
+        .btn-info-eye { border: none; background: transparent; padding: 4px; color: var(--accent-teal); transition: transform 0.2s, color 0.2s; display: inline-block; }
+        .btn-info-eye:hover { color: #1b8f73; transform: scale(1.15); }
+
+        .btn-send-confirm { background: var(--accent-teal); border: none; color: #fff; padding: 8px 18px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; transition: background 0.2s; }
+        .btn-send-confirm:hover { background: #238a9c; color: #fff; }
+
+        .badge-domain { background: var(--accent-soft); color: var(--accent-teal); font-weight: 600; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; }
+
+        /* Toast notification */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .toast-success {
+            background: var(--primary-brand);
+            color: #fff;
+            border-radius: 10px;
+            padding: 14px 22px;
+            box-shadow: 0 8px 24px rgba(31,45,58,0.18);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            animation: slideInRight 0.3s ease;
+        }
+        .toast-success.show { display: flex; }
+        .toast-success i { color: #2ecc71; font-size: 1.1rem; }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <nav th:replace="~{fragments/sidebar :: qa-sidebar}"></nav>
+
+    <!-- Toast Notification -->
+    <div class="toast-container">
+        <div class="toast-success" id="successToast">
+            <i class="fas fa-check-circle"></i>
+            <span>Leads sent to Manager successfully!</span>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="m-0">Lead Qualification Dashboard</h3>
+            <div class="btn-group-toggle">
+                <button class="btn-toggle" th:classappend="${viewType == 'raw' ? 'active' : ''}" onclick="window.location.href='/qa/dashboard?view=raw'">Raw List</button>
+                <button class="btn-toggle" th:classappend="${viewType == 'grouped' ? 'active' : ''}" onclick="window.location.href='/qa/dashboard?view=grouped'">Group by Domain</button>
+            </div>
+        </div>
+        <div th:if="${viewType == 'raw'}" class="card border-0 mb-4">
+            <div class="card-body">
+                <form th:action="@{/qa/import}" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div class="import-zone" id="dropZone">
+                        <i class="fas fa-file-csv fa-3x text-muted mb-3"></i>
+                        <h5>Drag & Drop Leads CSV</h5>
+                        <p class="text-muted small">Only .csv files supported</p>
+                        <input type="file" name="file" id="fileInput" class="d-none" onchange="document.getElementById('selectedFileName').textContent = this.files[0]?.name || ''; document.getElementById('uploadBtn').style.display = this.files[0] ? 'inline-block' : 'none';">
+                        <div class="d-inline-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('fileInput').click()">Or Browse Files</button>
+                            <button type="submit" id="uploadBtn" class="btn btn-sm btn-send-confirm" style="display:none;">
+                                <i class="fas fa-upload"></i>
+                            </button>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0" id="selectedFileName"></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Raw List View -->
+        <div th:if="${viewType == 'raw'}" class="card border-0">
+            <table class="table table-fixed-layout align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Lead Name</th>
+                        <th>Company Name</th>
+                        <th>Contact Information</th>
+                        <th>Domain Interest</th>
+                        <th>Source</th>
+                        <th class="text-center">Info</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="lead : ${newLeads}">
+                        <td th:text="${lead.leadName}" class="fw-semibold text-truncate"></td>
+                        <td th:text="${lead.companyName != null && !lead.companyName.isEmpty() ? lead.companyName : '---'}" class="text-truncate"></td>
+                        <td th:text="${lead.contactInfo}" class="text-truncate"></td>
+                        <td><span class="badge-domain" th:text="${lead.interest}"></span></td>
+                        <td th:text="${lead.source}" class="text-truncate"></td>
+                        <td class="text-center">
+                            <button type="button" class="btn-info-eye"
+                                    data-bs-toggle="popover"
+                                    data-bs-placement="left"
+                                    th:data-bs-title="${lead.leadName != null ? lead.leadName : 'Lead Query'}"
+                                    th:data-bs-content="${lead.description != null && !lead.description.isEmpty() ? lead.description : 'No detailed inquiry logs recorded.'}">
+                                <i class="fas fa-eye fa-lg"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(newLeads)}">
+                        <td colspan="6" class="text-center py-5 text-muted">No unassigned leads in the pool.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Grouped by Domain View -->
+        <div th:if="${viewType == 'grouped'}">
+            <div th:each="entry : ${groupedLeads}" class="domain-bucket">
+                <form th:action="@{/qa/bulk-send}" method="post" class="bulk-send-form">
+                    <div class="bucket-header">
+                        <h5 class="m-0 fw-bold">
+                            <i class="fas fa-folder-open me-2" style="color: var(--accent-teal);"></i>
+                            <span th:text="${entry.key}"></span>
+                            <small class="text-muted ms-2" th:text="${entry.value.size() + ' Leads'}"></small>
+                        </h5>
+                    </div>
+
+                    <div class="bucket-body">
+                        <table class="table table-sm mb-0 align-middle">
+                            <thead class="sticky-top">
+                                <tr>
+                                    <th style="width: 40px;">
+                                        <input type="checkbox" class="form-check-input" th:onclick="toggleAll(this, [[${#strings.replace(entry.key, ' ', '')}]])">
+                                    </th>
+                                    <th>Name</th>
+                                    <th>Company Name</th>
+                                    <th>Contact</th>
+                                    <th>Source</th>
+                                    <th style="width: 60px;" class="text-center">Info</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="lead : ${entry.value}">
+                                    <td>
+                                        <input type="checkbox" name="selectedLeadIds" th:value="${lead.leadId}"
+                                               th:class="'form-check-input lead-check-' + ${#strings.replace(entry.key, ' ', '')}">
+                                    </td>
+                                    <td th:text="${lead.leadName}" class="fw-semibold"></td>
+                                    <td th:text="${lead.companyName != null && !lead.companyName.isEmpty() ? lead.companyName : '---'}"></td>
+                                    <td th:text="${lead.contactInfo}"></td>
+                                    <td th:text="${lead.source}"></td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn-info-eye"
+                                                data-bs-toggle="popover"
+                                                data-bs-placement="left"
+                                                th:data-bs-title="${lead.leadName != null ? lead.leadName : 'Lead Query'}"
+                                                th:data-bs-content="${lead.description != null && !lead.description.isEmpty() ? lead.description : 'No detailed inquiry logs recorded.'}">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bucket-footer">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <label class="small fw-bold text-muted d-block mb-1">Assign to Manager</label>
+                                <select name="managerId" class="form-select form-select-sm" style="min-width: 250px;" required>
+                                    <option value="">Select Manager...</option>
+                                    <option th:each="m : ${allManagers}"
+                                            th:value="${m.id}"
+                                            th:text="${m.fullName + ' (ID: ' + m.id + ') - ' + m.domain}"
+                                            th:selected="${m.domain == entry.key}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col">
+                                <button type="submit" class="btn btn-send-confirm mt-3">
+                                    <i class="fas fa-paper-plane me-1"></i> Confirm & Send Selected
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        document.addEventListener("DOMContentLoaded", function() {
+            // Initialize popovers
+            const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]');
+            [...popoverTriggerList].map(el => new bootstrap.Popover(el, { trigger: 'focus' }));
+
+            // Show toast if redirected after successful send
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('sent') === 'true') {
+                showToast();
+            }
+
+            // Intercept bulk-send forms to show toast before submit
+            document.querySelectorAll('.bulk-send-form').forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    showToast();
+                    setTimeout(() => { form.submit(); }, 2000);
+                });
+            });
+        });
+
+        function showToast() {
+            const toast = document.getElementById('successToast');
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 4000);
+        }
+
+        function toggleAll(source, domainSafeName) {
+            const checkboxes = document.querySelectorAll('.lead-check-' + domainSafeName);
+            checkboxes.forEach(cb => cb.checked = source.checked);
+        }
+
+        // Drag & drop (only relevant in raw view)
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        if (dropZone && fileInput) {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eName => {
+                dropZone.addEventListener(eName, e => { e.preventDefault(); e.stopPropagation(); });
+            });
+            dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', (e) => {
+                dropZone.classList.remove('dragover');
+                fileInput.files = e.dataTransfer.files;
+                document.getElementById('selectedFileName').textContent = fileInput.files[0]?.name || '';
+                document.getElementById('uploadBtn').style.display = fileInput.files[0] ? 'inline-block' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+
+    <nav th:fragment="accountmanager-sidebar" class="col-md-2 sidebar d-flex flex-column p-3" style="height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;">
+        <div class="sidebar-nav-container">
+            <h4 class="text-center mb-4"><i class="fas fa-chart-line me-2"></i>CRM</h4>
+            <ul class="nav flex-column" id="accountSidebarMenu">
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/account/dashboard}">
+                        <i class="fas fa-home me-2"></i>Dashboard Portfolio
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/account/workspace}">
+                        <i class="fas fa-folder-open me-2"></i>Account Workspace
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/account/order-tracking}">
+                        <i class="fas fa-truck me-2"></i>Order & Payment Tracking
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-drawer-container mt-auto">
+            <div class="profile-dropup-panel" id="accountProfileDropupPanel">
+                <a th:href="@{/profile}" class="profile-dropup-item">
+                    <i class="fas fa-user fa-sm text-muted"></i> Profile
+                </a>
+                <a th:href="@{/logout}" class="profile-dropup-item text-danger fw-semibold">
+                    <i class="fas fa-sign-out-alt fa-sm"></i> Logout
+                </a>
+            </div>
+
+            <div class="profile-trigger-btn" id="accountProfileDrawerTrigger" style="cursor: pointer;">
+                <div class="profile-avatar-icon">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="profile-info-block">
+                    <p class="profile-session-name" th:text="${#authentication.name}">Username</p>
+                    <p class="profile-session-role">Account Manager</p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const currentUrl = window.location.pathname;
+                const menuLinks = document.querySelectorAll("#accountSidebarMenu .nav-link-side");
+                menuLinks.forEach(link => {
+                    link.classList.remove("active");
+                    if (link.getAttribute("href") === currentUrl) {
+                        link.classList.add("active");
+                    }
+                });
+
+                const trigger = document.getElementById('accountProfileDrawerTrigger');
+                const panel = document.getElementById('accountProfileDropupPanel');
+                if (trigger && panel) {
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        panel.classList.toggle('show');
+                    });
+                    document.addEventListener('click', function() {
+                        panel.classList.remove('show');
+                    });
+                }
+            });
+        </script>
+    </nav>
+
+
+    <nav th:fragment="manager-sidebar" class="col-md-2 sidebar d-flex flex-column p-3" style="height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;">
+        <div class="sidebar-nav-container">
+            <h4 class="text-center mb-4"><i class="fas fa-chart-line me-2"></i>CRM</h4>
+            <ul class="nav flex-column" id="sidebarMenu">
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/manager/dashboard}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/manager/lead-tracks}"><i class="fas fa-network-wired me-2"></i>Lead Allocation</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/manager/sales-team}"><i class="fas fa-users me-2"></i>My Sales Team</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/manager/quote-approvals}"><i class="fas fa-file-invoice-dollar me-2"></i>Quote Approvals</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-drawer-container mt-auto">
+            <div class="profile-dropup-panel" id="profileDropupPanel">
+                <a th:href="@{/profile}" class="profile-dropup-item">
+                    <i class="fas fa-user fa-sm text-muted"></i> Profile
+                </a>
+                <a th:href="@{/logout}" class="profile-dropup-item text-danger fw-semibold">
+                    <i class="fas fa-sign-out-alt fa-sm"></i> Logout
+                </a>
+            </div>
+
+            <div class="profile-trigger-btn" id="profileDrawerTrigger" style="cursor: pointer;">
+                <div class="profile-avatar-icon">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="profile-info-block">
+                    <p class="profile-session-name" th:text="${#authentication.name}">Username</p>
+                    <p class="profile-session-role" 
+                       th:text="${#authentication.authorities[0].authority == 'ROLE_SALES_MANAGER' || #authentication.authorities[0].authority == 'SALES_MANAGER'} ? 'Sales Manager' : ${#strings.replace(#authentication.authorities[0].authority, 'ROLE_', '')}">
+                        Role
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const currentUrl = window.location.pathname;
+                const menuLinks = document.querySelectorAll("#sidebarMenu .nav-link-side");
+                
+                menuLinks.forEach(link => {
+                    link.classList.remove("active");
+                    if (link.getAttribute("href") === currentUrl) {
+                        link.classList.add("active");
+                    }
+                });
+
+                const trigger = document.getElementById('profileDrawerTrigger');
+                const panel = document.getElementById('profileDropupPanel');
+                if (trigger && panel) {
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        panel.classList.toggle('show');
+                    });
+                    document.addEventListener('click', function() {
+                        panel.classList.remove('show');
+                    });
+                }
+            });
+        </script>
+    </nav>
+
+
+    <nav th:fragment="salesrep-sidebar" class="col-md-2 sidebar d-flex flex-column p-3" style="height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;">
+        <div class="sidebar-nav-container">
+            <h4 class="text-center mb-4"><i class="fas fa-chart-line me-2"></i>CRM</h4>
+            <ul class="nav flex-column" id="repSidebarMenu">
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/salesrep/dashboard}">
+                        <i class="fas fa-home me-2"></i>Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/salesrep/opportunities}">
+                        <i class="fas fa-layer-group me-2"></i>Opportunities
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/salesrep/quotations}">
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Quotations
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-drawer-container mt-auto">
+            <div class="profile-dropup-panel" id="repProfileDropupPanel">
+                <a th:href="@{/profile}" class="profile-dropup-item">
+                    <i class="fas fa-user fa-sm text-muted"></i> Profile
+                </a>
+                <a th:href="@{/logout}" class="profile-dropup-item text-danger fw-semibold">
+                    <i class="fas fa-sign-out-alt fa-sm"></i> Logout
+                </a>
+            </div>
+
+            <div class="profile-trigger-btn" id="repProfileDrawerTrigger" style="cursor: pointer;">
+                <div class="profile-avatar-icon">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="profile-info-block">
+                    <p class="profile-session-name" th:text="${#authentication.name}">Username</p>
+                    <p class="profile-session-role" 
+                       th:text="${#authentication.authorities[0].authority == 'ROLE_SALES_REP' || #authentication.authorities[0].authority == 'SALES_REP'} ? 'Sales Rep' : ${#strings.replace(#authentication.authorities[0].authority, 'ROLE_', '')}">
+                        Role
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const currentUrl = window.location.pathname;
+                const menuLinks = document.querySelectorAll("#repSidebarMenu .nav-link-side");
+                
+                menuLinks.forEach(link => {
+                    link.classList.remove("active");
+                    if (link.getAttribute("href") === currentUrl) {
+                        link.classList.add("active");
+                    }
+                });
+
+                const trigger = document.getElementById('repProfileDrawerTrigger');
+                const panel = document.getElementById('repProfileDropupPanel');
+                if (trigger && panel) {
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        panel.classList.toggle('show');
+                    });
+                    document.addEventListener('click', function() {
+                        panel.classList.remove('show');
+                    });
+                }
+            });
+        </script>
+    </nav>
+
+
+    <nav th:fragment="billing-sidebar" class="col-md-2 sidebar d-flex flex-column p-3" style="height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;">
+        <div class="sidebar-nav-container">
+            <h4 class="text-center mb-4"><i class="fas fa-chart-line me-2"></i>CRM</h4>
+            <ul class="nav flex-column" id="billingSidebarMenu">
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/billing/dashboard}">
+                        <i class="fas fa-home me-2"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/billing/sales-orders}">
+                        <i class="fas fa-file-invoice me-2"></i>Sales Orders
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/billing/invoices}">
+                        <i class="fas fa-receipt me-2"></i>Invoices
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-drawer-container mt-auto">
+            <div class="profile-dropup-panel" id="billingProfileDropupPanel">
+                <a th:href="@{/profile}" class="profile-dropup-item">
+                    <i class="fas fa-user fa-sm text-muted"></i> Profile
+                </a>
+                <a th:href="@{/logout}" class="profile-dropup-item text-danger fw-semibold">
+                    <i class="fas fa-sign-out-alt fa-sm"></i> Logout
+                </a>
+            </div>
+
+            <div class="profile-trigger-btn" id="billingProfileDrawerTrigger" style="cursor: pointer;">
+                <div class="profile-avatar-icon">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="profile-info-block">
+                    <p class="profile-session-name" th:text="${#authentication.name}">Username</p>
+                    <p class="profile-session-role">Billing Admin</p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const currentUrl = window.location.pathname;
+                const menuLinks = document.querySelectorAll("#billingSidebarMenu .nav-link-side");
+                
+                menuLinks.forEach(link => {
+                    link.classList.remove("active");
+                    if (link.getAttribute("href") === currentUrl) {
+                        link.classList.add("active");
+                    }
+                });
+
+                const trigger = document.getElementById('billingProfileDrawerTrigger');
+                const panel = document.getElementById('billingProfileDropupPanel');
+                if (trigger && panel) {
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        panel.classList.toggle('show');
+                    });
+                    document.addEventListener('click', function() {
+                        panel.classList.remove('show');
+                    });
+                }
+            });
+        </script>
+    </nav>
+
+
+    <nav th:fragment="qa-sidebar" class="col-md-2 sidebar d-flex flex-column p-3" style="height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;">
+        <div class="sidebar-nav-container">
+            <h4 class="text-center mb-4"><i class="fas fa-chart-line me-2"></i>CRM</h4>
+            <ul class="nav flex-column" id="qaSidebarMenu">
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/qa/dashboard?view=raw}"><i class="fas fa-list me-2"></i>Raw Import Pool</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/qa/dashboard?view=grouped}"><i class="fas fa-layer-group me-2"></i>Group by Domain</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-drawer-container mt-auto">
+            <div class="profile-dropup-panel" id="qaProfileDropupPanel">
+                <a th:href="@{/profile}" class="profile-dropup-item">
+                    <i class="fas fa-user fa-sm text-muted"></i> Profile
+                </a>
+                <a th:href="@{/logout}" class="profile-dropup-item text-danger fw-semibold">
+                    <i class="fas fa-sign-out-alt fa-sm"></i> Logout
+                </a>
+            </div>
+
+            <div class="profile-trigger-btn" id="qaProfileDrawerTrigger" style="cursor: pointer;">
+                <div class="profile-avatar-icon">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="profile-info-block">
+                    <p class="profile-session-name" th:text="${#authentication.name}">Username</p>
+                    <p class="profile-session-role">QA Lead</p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const currentUrl = window.location.pathname + window.location.search;
+                const menuLinks = document.querySelectorAll("#qaSidebarMenu .nav-link-side");
+                menuLinks.forEach(link => {
+                    link.classList.remove("active");
+                    if (link.getAttribute("href") === currentUrl) {
+                        link.classList.add("active");
+                    }
+                });
+
+                const trigger = document.getElementById('qaProfileDrawerTrigger');
+                const panel = document.getElementById('qaProfileDropupPanel');
+                if (trigger && panel) {
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        panel.classList.toggle('show');
+                    });
+                    document.addEventListener('click', function() {
+                        panel.classList.remove('show');
+                    });
+                }
+            });
+        </script>
+    </nav>
+
+
+    <nav th:fragment="admin-sidebar" class="col-md-2 sidebar d-flex flex-column p-3" style="height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;">
+        <div class="sidebar-nav-container">
+            <h4 class="text-center mb-4"><i class="fas fa-chart-line me-2"></i>CRM</h4>
+            <ul class="nav flex-column" id="adminSidebarMenu">
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/admin/dashboard}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/admin/user-management}"><i class="fas fa-users me-2"></i>User Management</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/admin/accounts}"><i class="fas fa-building me-2"></i>Accounts</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-side" th:href="@{/admin/configuration}"><i class="fas fa-cog me-2"></i>Configuration</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-drawer-container mt-auto">
+            <div class="profile-dropup-panel" id="adminProfileDropupPanel">
+                <a th:href="@{/profile}" class="profile-dropup-item">
+                    <i class="fas fa-user fa-sm text-muted"></i> Profile
+                </a>
+                <a th:href="@{/logout}" class="profile-dropup-item text-danger fw-semibold">
+                    <i class="fas fa-sign-out-alt fa-sm"></i> Logout
+                </a>
+            </div>
+
+            <div class="profile-trigger-btn" id="adminProfileDrawerTrigger" style="cursor: pointer;">
+                <div class="profile-avatar-icon">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="profile-info-block">
+                    <p class="profile-session-name" th:text="${#authentication.name}">Username</p>
+                    <p class="profile-session-role">Administrator</p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const currentUrl = window.location.pathname;
+                const menuLinks = document.querySelectorAll("#adminSidebarMenu .nav-link-side");
+                
+                menuLinks.forEach(link => {
+                    link.classList.remove("active");
+                    const href = link.getAttribute("href");
+                    if (href === currentUrl || (href && currentUrl.startsWith(href))) {
+                        link.classList.add("active");
+                    }
+                });
+
+                const trigger = document.getElementById('adminProfileDrawerTrigger');
+                const panel = document.getElementById('adminProfileDropupPanel');
+                if (trigger && panel) {
+                    trigger.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        panel.classList.toggle('show');
+                    });
+                    document.addEventListener('click', function() {
+                        panel.classList.remove('show');
+                    });
+                }
+            });
+        </script>
+    </nav>
+
+</body>
+</html>

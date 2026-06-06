@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Quotations | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --danger-soft: #fce4ec;
+            --danger-text: #c2185b;
+            --success-soft: #e8f8f5;
+            --success-text: #008f5a;
+            --warning-soft: #fff8e1;
+            --warning-text: #e65100;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+
+        .quotations-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+        
+        .account-card-wrapper { transition: all 0.3s ease; }
+        .account-card-wrapper.expanded { grid-column: 1 / -1; }
+        
+        .account-card {
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            background: var(--surface);
+            box-shadow: 0 4px 12px rgba(31, 45, 58, 0.06);
+            padding: 20px;
+        }
+        
+        .company-title { font-size: 15px; font-weight: 700; color: var(--primary-brand); margin: 0; }
+        .contact-text { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+        
+        .badge-status { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; }
+        .badge-draft { background-color: #f1f5f9; color: #475569; }
+        .badge-pending_review { background-color: var(--warning-soft); color: var(--warning-text); }
+        .badge-reviewed { background-color: var(--success-soft); color: var(--success-text); }
+        .badge-approved { background-color: var(--accent-soft); color: var(--accent-teal); }
+        .badge-sent { background-color: var(--accent-soft); color: var(--accent-teal); }
+        .badge-rejected { background-color: var(--danger-soft); color: var(--danger-text); }
+        
+        .currency-label { font-weight: 700; color: var(--accent-teal); font-size: 18px; display: block; margin-top: 4px; }
+        .manage-link-trigger { color: var(--accent-teal); font-weight: 600; font-size: 0.8rem; text-decoration: none; cursor: pointer; display: inline-block; }
+        .manage-link-trigger:hover { text-decoration: underline; }
+        
+        .inline-workspace-panel { display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-soft); }
+        
+        .lifecycle-column { background: var(--bg-app); border-radius: 10px; padding: 20px; border: 1px solid var(--border-soft); height: 100%; }
+        .lifecycle-column h6 { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .revision-strip { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+        
+        .manager-box { background-color: var(--warning-soft); border-left: 3px solid #ff9800; padding: 8px 12px; font-size: 12px; border-radius: 4px; margin-top: 8px; color: #e65100; }
+        .feedback-box { background-color: var(--danger-soft); border-left: 3px solid var(--danger-text); padding: 8px 12px; font-size: 12px; border-radius: 4px; margin-top: 8px; color: var(--danger-text); }
+
+        .current-quote-banner { background: var(--surface-head); border: 1px solid var(--border-soft); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; }
+
+        .btn-action-custom {
+            border-radius: 6px;
+            font-size: 0.75rem;
+            padding: 5px 12px;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .form-select:focus, .form-control:focus { box-shadow: none; border-color: var(--border-soft); }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+
+            <div th:replace="~{fragments/sidebar :: salesrep-sidebar}"></div>
+
+            <main class="main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="mb-0">Manage Quotations</h3>
+                    <select id="statusFilter" class="form-select form-select-sm" style="border-radius: 6px; width: 160px; font-size: 0.85rem;" onchange="filterByStatus()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="DRAFT">Draft</option>
+                        <option value="PENDING_REVIEW">Pending Review</option>
+                        <option value="REVIEWED">Reviewed</option>
+                        <option value="SENT">Sent</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+
+                <div class="quotations-grid" id="quotationsGrid">
+                    <div th:each="card : ${activeCards}" th:id="'wrapper-' + ${card.opportunity.opportunityId}" th:data-status="${card.latestStatus}" class="account-card-wrapper">
+                        <div class="account-card">
+                            
+                            <div class="d-flex justify-content-between flex-column h-100">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                        <h5 class="company-title" th:text="${card.opportunity.name}">Opportunity Name</h5>
+                                        <span th:class="'badge-status badge-' + ${#strings.toLowerCase(card.latestStatus)}" th:text="${card.latestStatus}">DRAFT</span>
+                                    </div>
+                                    <div class="text-muted mb-1" style="font-size: 0.8rem;"><i class="fas fa-building me-1" style="color: var(--accent-teal); font-size: 10px;"></i><span th:text="${card.opportunity.companyName}">Company</span></div>
+                                    <div class="text-muted" style="font-size: 0.8rem;"><i class="fas fa-user me-1" style="color: var(--text-muted); font-size: 10px;"></i><span th:text="${card.opportunity.contactName}">Contact</span></div>
+                                </div>
+                                
+                                <div class="pt-3 mt-3 border-top" th:with="latestQuote=${card.history.get(card.history.size() - 1)}">
+                                    <span class="currency-label format-real-currency" th:data-raw-val="${card.latestTotal}" th:data-currency="${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}">₹0.00</span>
+                                    <div class="d-flex justify-content-between align-items-center mt-2">
+                                        <small class="text-muted fw-semibold" style="font-size: 0.8rem;">Versions: <span th:text="${card.history.size()}">0</span></small>
+                                        <a class="manage-link-trigger" th:id="'trigger-btn-' + ${card.opportunity.opportunityId}" th:onclick="'toggleCardExpansion(\'' + ${card.opportunity.opportunityId} + '\')'">
+                                            Manage <i class="fas fa-chevron-down ms-1" style="font-size: 9px;"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div th:id="'workspace-' + ${card.opportunity.opportunityId}" class="inline-workspace-panel">
+                                
+                                <div class="current-quote-banner d-flex justify-content-between align-items-center" th:with="latestQuote=${card.history.get(card.history.size() - 1)}">
+                                    <div>
+                                        <span class="badge text-white mb-1" style="background: var(--primary-brand); font-size: 10px;" th:text="'Current: REV-v' + ${latestQuote.versionNumber} + ' (QT-' + ${latestQuote.quotationId} + ')'">v1</span>
+                                        <div class="small text-muted fw-semibold" style="font-size: 11px;">
+                                            Total: <span class="format-real-currency" th:data-raw-val="${card.latestTotal}" th:data-currency="${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}">0</span> | 
+                                            <span th:text="${#temporals.format(latestQuote.quoteDate, 'yyyy-MM-dd HH:mm')}">Date</span>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-3" style="font-size: 11px; border-radius: 6px;"
+                                            th:onclick="openQuotePdfModal([[${latestQuote.versionNumber}]], [[${latestQuote.quotationId}]], [[${card.opportunity.companyName}]], [[${latestQuote.total}]], [[${latestQuote.tax}]], [[${latestQuote.discount}]], [[${#temporals.format(latestQuote.quoteDate, 'yyyy-MM-dd HH:mm:ss')}]], [[${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}]])">
+                                        <i class="fas fa-file-alt me-1"></i> View Details
+                                    </button>
+                                </div>
+
+                                <div class="row g-3 align-items-stretch">
+                                    
+									<!-- Internal Review Lifecycle -->
+									<div class="col-md-6">
+									                                         <div class="lifecycle-column">
+									                                             <h6><i class="fas fa-building-shield me-2" style="color: var(--accent-teal);"></i>Internal Review Lifecycle</h6>
+									                                             
+									                                             <div th:if="${#lists.isEmpty(card.history)}">
+									                                                 <div class="text-center text-muted small py-4">No internal review for this quotation.</div>
+									                                             </div>
+									                                             
+									                                             <div th:each="q, qStat : ${card.history}">
+									                                                 
+									                                                 <div class="revision-strip">
+									                                                     <div class="d-flex justify-content-between align-items-start">
+									                                                         <div>
+									                                                             <a style="cursor: pointer; color: var(--accent-teal); font-size: 13px;" class="fw-bold text-decoration-none"
+									                                                                th:onclick="openQuotePdfModal([[${q.versionNumber}]], [[${q.quotationId}]], [[${card.opportunity.companyName}]], [[${q.total}]], [[${q.tax}]], [[${q.discount}]], [[${#temporals.format(q.quoteDate, 'yyyy-MM-dd HH:mm:ss')}]], [[${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}]])"
+									                                                                th:text="'REV-v' + ${q.versionNumber} + ' (QT-' + ${q.quotationId} + ')'">v1</a>
+									                                                             <div class="text-muted" style="font-size:10px;" th:text="${#temporals.format(q.quoteDate, 'yyyy-MM-dd HH:mm')}">Date</div>
+									                                                         </div>
+									                                                         <span class="fw-bold format-real-currency" style="font-size: 13px; color: var(--primary-brand);" th:data-raw-val="${q.total}" th:data-currency="${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}">0</span>
+									                                                     </div>
+									                                                     
+									                                                     <div th:if="${q.status.name() == 'DRAFT'}" class="mt-2">
+									                                                         <span class="badge-status badge-draft">Draft</span>
+									                                                     </div>
+									                                                     
+									                                                     <div th:if="${q.status.name() == 'PENDING_REVIEW'}" class="mt-2">
+									                                                         <span class="badge-status badge-pending_review"><i class="fas fa-hourglass-half me-1"></i> Awaiting Manager Review</span>
+									                                                     </div>
+									                                                     
+									                                                     <div th:if="${q.status.name() == 'REVIEWED' && q.managerNotes == null}" class="mt-2 pt-2 border-top">
+									                                                         <span class="badge-status badge-reviewed"><i class="fas fa-check-circle me-1"></i> Manager Approved</span>
+									                                                         <form th:action="@{/salesrep/quotation/send-to-customer}" method="POST" class="mt-2">
+									                                                             <input type="hidden" name="quotationId" th:value="${q.quotationId}">
+									                                                             <button type="submit" class="btn btn-action-custom text-white" style="background: var(--success-text);">
+									                                                                 <i class="fas fa-paper-plane me-1"></i> Send to Customer
+									                                                             </button>
+									                                                         </form>
+									                                                     </div>
+									                                                     
+									                                                     <div th:if="${q.status.name() == 'REVIEWED' && q.managerNotes != null}" class="mt-2 pt-2 border-top">
+									                                                         <span class="badge-status badge-rejected"><i class="fas fa-times-circle me-1"></i> Manager Rejected</span>
+									                                                         <div class="manager-box" th:text="${q.managerNotes}">Notes</div>
+									                                                         <div class="mt-2" th:if="${qStat.index == card.history.size() - 1}">
+									                                                             <a th:href="@{/salesrep/create-quotation-revision(baseQuoteId=${q.quotationId})}" class="btn btn-action-custom text-white" style="background: var(--warning-text);">
+									                                                                 <i class="fas fa-edit me-1"></i> Formulate New Proposal
+									                                                             </a>
+									                                                         </div>
+									                                                     </div>
+
+									                                                     <div th:if="${q.status.name() == 'SENT' || q.status.name() == 'APPROVED' || q.status.name() == 'REJECTED'}" class="mt-2 pt-2 border-top">
+									                                                         <span class="badge-status badge-reviewed" style="background-color: #e2e8f0; color: #475569;"><i class="fas fa-check-circle me-1"></i> Internal Review Approved</span>
+									                                                     </div>
+									                                                 </div>
+									                                             </div>
+									                                         </div>
+									                                     </div>
+                                    <!-- External Interaction Lifecycle -->
+                                    <div class="col-md-6">
+                                        <div class="lifecycle-column">
+                                            <h6>External (Customer) Lifecycle</h6>
+                                            
+                                            <div th:each="q : ${card.history}">
+                                                <!-- Only show quotes that have been SENT, APPROVED, or REJECTED by customer -->
+                                                <div class="revision-strip" th:if="${q.status.name() == 'SENT' || q.status.name() == 'APPROVED' || (q.status.name() == 'REJECTED' && q.customerNotes != null)}">
+                                                    <div class="d-flex justify-content-between align-items-start">
+                                                        <div>
+                                                            <a style="cursor: pointer; color: var(--accent-teal); font-size: 13px;" class="fw-bold text-decoration-none"
+                                                               th:onclick="openQuotePdfModal([[${q.versionNumber}]], [[${q.quotationId}]], [[${card.opportunity.companyName}]], [[${q.total}]], [[${q.tax}]], [[${q.discount}]], [[${#temporals.format(q.quoteDate, 'yyyy-MM-dd HH:mm:ss')}]], [[${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}]])"
+                                                               th:text="'REV-v' + ${q.versionNumber} + ' (QT-' + ${q.quotationId} + ')'">v1</a>
+                                                            <div class="text-muted" style="font-size:10px;" th:text="${#temporals.format(q.quoteDate, 'yyyy-MM-dd HH:mm')}">Date</div>
+                                                        </div>
+                                                        <span class="fw-bold format-real-currency" style="font-size: 13px; color: var(--primary-brand);" th:data-raw-val="${q.total}" th:data-currency="${card.opportunity.currencyCode != null ? card.opportunity.currencyCode : 'INR'}">0</span>
+                                                    </div>
+
+                                                    <!-- SENT: waiting for customer response -->
+                                                    <div class="mt-2 pt-2 border-top" th:if="${q.status.name() == 'SENT'}">
+                                                        <div class="d-flex gap-2">
+                                                            <form th:action="@{/salesrep/quotation/update-status}" method="POST" style="display:inline;">
+                                                                <input type="hidden" name="quotationId" th:value="${q.quotationId}">
+                                                                <input type="hidden" name="status" value="APPROVED">
+                                                                <button type="submit" class="btn btn-action-custom btn-outline-success"><i class="fas fa-check me-1"></i> Mark Approved</button>
+                                                            </form>
+                                                            <button type="button" class="btn btn-action-custom btn-outline-danger" th:data-id="${q.quotationId}" onclick="openCustomerRejectionModal(this)">
+                                                                <i class="fas fa-times me-1"></i> Mark Rejected
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- APPROVED by customer -->
+                                                    <div th:if="${q.status.name() == 'APPROVED'}" class="mt-2">
+                                                        <span class="badge-status badge-approved"><i class="fas fa-check-double me-1"></i> Customer Approved</span>
+                                                    </div>
+
+                                                    <!-- REJECTED by customer -->
+                                                    <div th:if="${q.status.name() == 'REJECTED' && q.customerNotes != null}" class="mt-2 pt-2 border-top">
+                                                        <span class="badge-status badge-rejected"><i class="fas fa-user-times me-1"></i> Customer Rejected</span>
+                                                        <div class="feedback-box" th:text="${q.customerNotes}">Notes</div>
+                                                        <!-- Only show Create New Proposal if no quote in this card is APPROVED -->
+                                                        <div class="mt-2" th:unless="${card.latestStatus == 'APPROVED'}">
+                                                            <a th:href="@{/salesrep/create-quotation(oppId=${card.opportunity.opportunityId})}" class="btn btn-action-custom" style="border: 1px solid var(--accent-teal); color: var(--accent-teal);">
+                                                                <i class="fas fa-redo me-1"></i> Create New Proposal
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- PDF Preview Modal -->
+    <div class="modal fade" id="quotePdfModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="border-radius: 12px; overflow: hidden;">
+                <div class="modal-header py-2 px-4" style="background: var(--surface-head); border-bottom: 1px solid var(--border-soft);">
+                    <h6 class="fw-bold m-0" style="color: var(--primary-brand); font-size: 13px;"><i class="fas fa-file-invoice me-2" style="color: var(--accent-teal);"></i>Quote Preview</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted fw-semibold d-block mb-1">Issued To</small>
+                            <span id="pdfCompanyName" class="fw-bold" style="color: var(--primary-brand);">Client</span>
+                        </div>
+                        <div class="col-3">
+                            <small class="text-muted fw-semibold d-block mb-1">Quote ID</small>
+                            <span id="pdfIdLabel" class="fw-bold text-secondary">QT-00</span>
+                        </div>
+                        <div class="col-3">
+                            <small class="text-muted fw-semibold d-block mb-1">Revision</small>
+                            <span id="pdfVersionLabel" class="text-secondary">v0</span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted fw-semibold">Date: </small>
+                        <span id="pdfTimestampLabel" class="text-secondary small">N/A</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead>
+                                <tr style="background-color: var(--accent-soft);">
+                                    <th style="color: var(--primary-brand); font-weight: 700; font-size: 13px;">Description</th>
+                                    <th class="text-end" style="width: 180px; color: var(--primary-brand); font-weight: 700; font-size: 13px;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody style="font-size: 13px;">
+                                <tr>
+                                    <td>Base Value</td>
+                                    <td class="text-end fw-semibold" id="pdfBaseValueLabel">$0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Discount (-)</td>
+                                    <td class="text-end fw-semibold text-danger" id="pdfDiscountLabel">$0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Tax (+)</td>
+                                    <td class="text-end fw-semibold text-secondary" id="pdfTaxLabel">$0.00</td>
+                                </tr>
+                                <tr style="background-color: var(--surface-head);">
+                                    <td class="fw-bold">Grand Total</td>
+                                    <td class="text-end fw-bold" style="color: var(--success-text);" id="pdfValueLabel">$0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Rejection Modal -->
+    <div class="modal fade" id="customerRejectionCaptureModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="border-radius: 12px; overflow: hidden;">
+                <form th:action="@{/salesrep/quotation/log-customer-rejection}" method="POST">
+                    <div class="modal-header py-2 px-4" style="background: var(--danger-soft); border-bottom: 1px solid #f8bbd0;">
+                        <h6 class="modal-title fw-bold" style="color: var(--danger-text); font-size: 13px;"><i class="fas fa-comment-slash me-2"></i>Log Customer Rejection</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <input type="hidden" name="quotationId" id="rejectQuotationIdField">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Customer Feedback</label>
+                            <textarea name="customerNotes" class="form-control" rows="3" required placeholder="Enter customer's rejection reason..." style="border-radius: 8px;"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal" style="border-radius: 6px;">Cancel</button>
+                        <button type="submit" class="btn btn-sm text-white px-3" style="background: var(--danger-text); border-radius: 6px;">Submit</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/currency-formatter.js}"></script>
+    <script>
+        function filterByStatus() {
+            const selected = document.getElementById('statusFilter').value;
+            document.querySelectorAll('.account-card-wrapper').forEach(card => {
+                if (selected === 'ALL') {
+                    card.style.display = '';
+                } else {
+                    card.style.display = card.getAttribute('data-status') === selected ? '' : 'none';
+                }
+            });
+        }
+
+        function toggleCardExpansion(oppId) {
+            const wrapperNode = document.getElementById('wrapper-' + oppId);
+            const workspaceNode = document.getElementById('workspace-' + oppId);
+            const triggerBtn = document.getElementById('trigger-btn-' + oppId);
+            
+            if (wrapperNode.classList.contains('expanded')) {
+                workspaceNode.style.display = 'none';
+                wrapperNode.classList.remove('expanded');
+                triggerBtn.innerHTML = 'Manage <i class="fas fa-chevron-down ms-1" style="font-size: 9px;"></i>';
+            } else {
+                document.querySelectorAll('.account-card-wrapper').forEach(w => {
+                    w.classList.remove('expanded');
+                    const id = w.id.replace('wrapper-', '');
+                    const ws = document.getElementById('workspace-' + id);
+                    if(ws) ws.style.display = 'none';
+                    const btn = document.getElementById('trigger-btn-' + id);
+                    if(btn) btn.innerHTML = 'Manage <i class="fas fa-chevron-down ms-1" style="font-size: 9px;"></i>';
+                });
+                
+                wrapperNode.classList.add('expanded');
+                workspaceNode.style.display = 'block';
+                triggerBtn.innerHTML = 'Close <i class="fas fa-chevron-up ms-1" style="font-size: 9px;"></i>';
+                wrapperNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function openQuotePdfModal(versionNum, qId, companyName, totalVal, tax, discount, formattedTimestamp, currencyCode) {
+            document.getElementById('pdfIdLabel').innerText = 'QT-' + qId;
+            document.getElementById('pdfVersionLabel').innerText = 'v' + versionNum;
+            document.getElementById('pdfCompanyName').innerText = companyName;
+            document.getElementById('pdfTimestampLabel').innerText = formattedTimestamp;
+            
+            var cc = currencyCode || 'INR';
+            var symbol = getCurrencySymbol(cc);
+            var locale = getLocaleForCurrency(cc);
+            
+            const finalTotal = parseFloat(totalVal);
+            const computedTax = parseFloat(tax || 0);
+            const computedDiscount = parseFloat(discount || 0);
+            const rawBaseValue = finalTotal - computedTax + computedDiscount;
+
+            const discountPct = rawBaseValue > 0 ? ((computedDiscount / rawBaseValue) * 100).toFixed(0) : '0';
+            const taxPct = computedTax > 0 ? '18' : '0';
+
+            document.getElementById('pdfBaseValueLabel').innerText = symbol + rawBaseValue.toLocaleString(locale, { minimumFractionDigits: 2 });
+            document.getElementById('pdfDiscountLabel').innerText = symbol + computedDiscount.toLocaleString(locale, { minimumFractionDigits: 2 }) + ' (' + discountPct + '%)';
+            document.getElementById('pdfTaxLabel').innerText = symbol + computedTax.toLocaleString(locale, { minimumFractionDigits: 2 }) + ' (' + taxPct + '%)';
+            document.getElementById('pdfValueLabel').innerText = symbol + finalTotal.toLocaleString(locale, { minimumFractionDigits: 2 });
+            
+            const pdfModal = new bootstrap.Modal(document.getElementById('quotePdfModal'));
+            pdfModal.show();
+        }
+
+        function openCustomerRejectionModal(btnElement) {
+            document.getElementById('rejectQuotationIdField').value = btnElement.getAttribute('data-id');
+            const rejectModal = new bootstrap.Modal(document.getElementById('customerRejectionCaptureModal'));
+            rejectModal.show();
+        }
+    </script>
+
+    <!-- Success Toast -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div id="successToast" class="toast align-items-center text-white border-0" role="alert" style="background-color: var(--accent-teal);" th:if="${successMsg != null}">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold">
+                    <i class="fas fa-check-circle me-2"></i><span th:text="${successMsg}">Success</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+    <script th:if="${successMsg != null}">
+        document.addEventListener("DOMContentLoaded", function() {
+            var toast = new bootstrap.Toast(document.getElementById('successToast'), { delay: 3000 });
+            toast.show();
+        });
+    </script>
+</body>
+</html>

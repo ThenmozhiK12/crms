@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>CRMS - Customer Relationship Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+
+        .landing-section {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0d1b2a 0%, #1a2332 25%, #1b2d3e 50%, #142832 75%, #0d1b2a 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .landing-section::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(42, 157, 178, 0.2) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 60%, rgba(44, 62, 80, 0.3) 0%, transparent 50%),
+                        radial-gradient(ellipse at 50% 80%, rgba(42, 157, 178, 0.1) 0%, transparent 50%);
+            animation: float 15s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-2%, 2%) rotate(1deg); }
+        }
+
+        .nav-landing {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1000;
+            padding: 20px 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(10px);
+            background: rgba(13, 27, 42, 0.6);
+            border-bottom: 1px solid rgba(42, 157, 178, 0.15);
+        }
+        .nav-logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            text-decoration: none;
+        }
+        .nav-logo i { color: #2a9db2; margin-right: 8px; }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a { color: rgba(255,255,255,0.8); text-decoration: none; font-size: 0.9rem; transition: color 0.3s; }
+        .nav-links a:hover { color: #fff; }
+        .nav-btn {
+            padding: 10px 24px;
+            border-radius: 50px;
+            background: rgba(42, 157, 178, 0.2);
+            border: 1px solid rgba(42, 157, 178, 0.5);
+            color: #fff;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .nav-btn:hover { background: rgba(42, 157, 178, 0.4); color: #fff; }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 160px 20px 80px;
+        }
+        .hero-content h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+        .hero-content h1 span { color: #2a9db2; }
+        .hero-content p {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.7);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .features-grid {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 30px 80px;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(42, 157, 178, 0.15);
+            border-radius: 20px;
+            padding: 30px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(42, 157, 178, 0.15);
+        }
+        .feature-icon {
+            width: 50px; height: 50px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+            margin-bottom: 18px;
+        }
+        .feature-card h4 { color: #fff; font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+        .feature-card p { color: rgba(255,255,255,0.6); font-size: 0.85rem; line-height: 1.5; }
+        .icon-leads { background: rgba(42, 157, 178, 0.2); color: #2a9db2; }
+        .icon-opp { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .icon-invoice { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .icon-sales { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+        .testimonials-section {
+            position: relative;
+            z-index: 2;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 40px 30px 80px;
+        }
+        .testimonials-section h2 { color: #fff; text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 40px; }
+        .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .testimonial-card {
+            background: rgba(42, 157, 178, 0.08);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(42, 157, 178, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .testimonial-card p { color: rgba(255,255,255,0.75); font-size: 0.9rem; line-height: 1.6; font-style: italic; }
+        .testimonial-card .author { color: #2a9db2; font-weight: 600; margin-top: 12px; font-style: normal; font-size: 0.85rem; }
+
+        .impact-section {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 40px 30px 100px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .impact-section h2 { color: #fff; font-size: 2rem; font-weight: 700; margin-bottom: 20px; }
+        .impact-section p { color: rgba(255,255,255,0.6); font-size: 1rem; margin-bottom: 40px; }
+        .impact-stats { display: flex; justify-content: center; gap: 60px; flex-wrap: wrap; }
+        .stat-item h3 { font-size: 2.5rem; font-weight: 800; color: #2a9db2; }
+        .stat-item span { color: rgba(255,255,255,0.6); font-size: 0.85rem; }
+
+        .login-section {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0d1b2a 0%, #1a2332 50%, #142832 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 360px;
+            padding: 30px 28px;
+            margin: auto;
+            border: 1px solid rgba(42, 157, 178, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.5), 0 0 30px rgba(42, 157, 178, 0.08);
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(20px);
+        }
+        .login-card h3 { color: #fff; }
+        .login-card .form-control {
+            border-radius: 10px;
+            padding: 10px 14px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-size: 0.9rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .login-card .form-control::placeholder { color: rgba(255,255,255,0.4); }
+        .login-card .form-control:focus {
+            border-color: #2a9db2;
+            box-shadow: 0 0 0 3px rgba(42, 157, 178, 0.15);
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        .login-card .input-icon {
+            position: relative;
+        }
+        .login-card .input-icon i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,255,255,0.4);
+            font-size: 0.85rem;
+        }
+        .login-card .input-icon input {
+            padding-left: 38px;
+        }
+        .login-card label { color: rgba(255,255,255,0.6); }
+        .btn-login {
+            background: linear-gradient(135deg, #2a9db2, #1e7a8a);
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(42, 157, 178, 0.35);
+            background: linear-gradient(135deg, #1e7a8a, #156570);
+        }
+        .login-divider {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+        .login-divider::before, .login-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+        .login-divider span { padding: 0 12px; }
+
+
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="nav-landing">
+        <a href="#" class="nav-logo"><i class="fas fa-bolt"></i>CRMS</a>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#testimonials">Testimonials</a>
+            <a href="#impact">Impact</a>
+        </div>
+        <a href="#login-section" class="nav-btn">Login</a>
+    </nav>
+
+    <!-- Landing Section -->
+    <section class="landing-section">
+        <div class="hero-content">
+            <h1>Boost Your Sales with<br><span>All-in-One CRM</span></h1>
+            <p>Manage leads, track opportunities, generate invoices, and monitor sales performance — all from one powerful platform built for modern teams.</p>
+        </div>
+
+        <div class="features-grid" id="features">
+            <div class="feature-card">
+                <div class="feature-icon icon-leads"><i class="fas fa-user-plus"></i></div>
+                <h4>Lead Management</h4>
+                <p>Capture and nurture leads through every stage — from new prospects to qualified opportunities. Track source, status, and assigned representatives effortlessly.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon icon-opp"><i class="fas fa-chart-line"></i></div>
+                <h4>Opportunity Tracking</h4>
+                <p>Monitor deal pipelines with real-time stages — Prospecting, Proposal, Negotiation, and Closed Won. Never miss a revenue opportunity again.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon icon-invoice"><i class="fas fa-file-invoice-dollar"></i></div>
+                <h4>Invoicing &amp; Billing</h4>
+                <p>Generate professional invoices with multi-currency support (INR, USD, EUR, GBP). Track payments, tax configurations, and billing cycles seamlessly.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon icon-sales"><i class="fas fa-tachometer-alt"></i></div>
+                <h4>Sales Metrics &amp; Reports</h4>
+                <p>Get real-time dashboards showing revenue targets, conversion rates, and team performance. Make data-driven decisions with actionable sales analytics.</p>
+            </div>
+        </div>
+
+        <div class="testimonials-section" id="testimonials">
+            <h2>Discover How Teams Achieve Success</h2>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <p>"The lead-to-opportunity pipeline gave us full visibility. We closed 40% more deals in Q1 using CRMS tracking."</p>
+                    <div class="author">— Sales Manager, TechNova</div>
+                </div>
+                <div class="testimonial-card">
+                    <p>"Multi-currency invoicing saved our billing team hours every week. The automated tax config is brilliant."</p>
+                    <div class="author">— Billing Admin, Global Solutions</div>
+                </div>
+                <div class="testimonial-card">
+                    <p>"Role-based access means our QA, Sales Reps, and Managers all see exactly what they need. Clean and efficient."</p>
+                    <div class="author">— Operations Head, InnovateCorp</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="impact-section" id="impact">
+            <h2>Built for Teams That Scale</h2>
+            <p>From contact management to sales orders, CRMS handles the full customer lifecycle with role-based dashboards for Admins, Managers, Sales Reps, QA, and Billing teams.</p>
+            <div class="impact-stats">
+                <div class="stat-item">
+                    <h3>5+</h3>
+                    <span>User Roles</span>
+                </div>
+                <div class="stat-item">
+                    <h3>4</h3>
+                    <span>Currencies Supported</span>
+                </div>
+                <div class="stat-item">
+                    <h3>10+</h3>
+                    <span>Core Modules</span>
+                </div>
+                <div class="stat-item">
+                    <h3>100%</h3>
+                    <span>Pipeline Visibility</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Login Section -->
+    <section class="login-section" id="login-section">
+        <div class="login-card">
+            <div class="text-center mb-3">
+                <i class="fas fa-bolt" style="color:#2a9db2;font-size:1.5rem;margin-bottom:8px;"></i>
+                <h3 class="fw-bold mb-0" style="font-size:1.2rem;">Welcome Back</h3>
+                <p style="color:rgba(255,255,255,0.5);font-size:0.75rem;">Sign in to your CRM dashboard</p>
+            </div>
+
+            <div th:if="${param.error}" class="alert alert-danger py-2 small text-center" style="border-radius:10px;font-size:0.8rem;">
+                <i class="fas fa-exclamation-circle me-1"></i> Invalid credentials.
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Username</label>
+                    <div class="input-icon">
+                        <i class="fas fa-user"></i>
+                        <input type="text" name="username" class="form-control" placeholder="Username" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Password</label>
+                    <div class="input-icon">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password" class="form-control" placeholder="Password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-login w-100 fw-bold text-white">Login</button>
+            </form>
+
+            <p class="text-center mt-3" style="color:rgba(255,255,255,0.35);font-size:0.7rem;">Secure Connection <i class="fas fa-shield-alt"></i></p>
+        </div>
+    </section>
+
+</body>
+</html>

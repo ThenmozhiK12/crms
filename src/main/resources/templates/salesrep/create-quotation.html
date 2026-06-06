@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Commercial Proposal | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { 
+            --primary-brand: #2c3e50;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+            --success-text: #008f5a;
+        }
+        body { 
+            background-color: var(--bg-app); 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            padding-bottom: 100px; 
+        }
+        
+        .top-nav-bar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border-soft);
+            padding: 14px 0;
+            box-shadow: 0 2px 8px rgba(31, 45, 58, 0.04);
+        }
+
+        .a4-container {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm;
+            margin: 30px auto;
+            box-shadow: 0 10px 40px rgba(31, 45, 58, 0.12);
+            position: relative;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid var(--border-soft);
+        }
+        
+        .doc-header-label { font-size: 26px; font-weight: 800; color: var(--primary-brand); text-transform: uppercase; letter-spacing: 0.5px; }
+        .meta-table th { background-color: #f1f5f9; color: #475569; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 45%; }
+        .meta-table td { font-size: 13px; vertical-align: middle; font-weight: 500; }
+        
+        .workspace-table th { background: var(--primary-brand); color: white; font-size: 11px; font-weight: 600; text-transform: uppercase; border: none; }
+        .workspace-table td { vertical-align: middle; padding: 10px 6px; }
+        
+        .form-control-clean { border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 13px; background: #fff; color: #334155; }
+        .form-control-clean:focus { border-color: var(--accent-teal); box-shadow: 0 0 0 2px rgba(42, 157, 178, 0.15); outline: none; }
+        
+        .summary-box { background-color: #f8fafc; border-radius: 8px; padding: 18px; border: 1px solid #e2e8f0; }
+        .condition-text { font-size: 11px; color: #64748b; line-height: 1.6; }
+        
+        .action-bar { 
+            background: rgba(255, 255, 255, 0.92); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 -6px 24px rgba(31, 45, 58, 0.1); 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            right: 0; 
+            z-index: 2000; 
+            padding: 14px 0; 
+            border-top: 1px solid var(--border-soft);
+        }
+        
+        .btn-action {
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 9px 20px;
+            border-radius: 8px;
+            transition: all 0.2s ease-in-out;
+            border: none;
+        }
+        .btn-action:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(31, 45, 58, 0.12); }
+        .btn-action:active { transform: translateY(0); }
+        
+        .btn-submit-review { background-color: var(--accent-teal); color: #fff; }
+        .btn-submit-review:hover { background-color: #248a9c; color: #fff; }
+        .btn-send-client { background-color: var(--success-text); color: #fff; }
+        .btn-send-client:hover { background-color: #006d48; color: #fff; }
+        .btn-send-client:disabled { background-color: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-cancel { background-color: var(--surface); color: var(--text-muted); border: 1px solid var(--border-soft) !important; }
+        .btn-cancel:hover { background-color: #fef2f2; color: #c2185b; border-color: #fecdd3 !important; }
+
+        .btn-remove-row { border: none; background: transparent; color: #94a3b8; cursor: pointer; font-size: 14px; padding: 4px; transition: color 0.2s; }
+        .btn-remove-row:hover { color: #e74c3c; }
+
+        .signature-line { border-bottom: 1px solid #334155; width: 220px; display: inline-block; }
+
+        .contact-detail-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; margin-bottom: 4px; }
+        .contact-detail-line i { color: var(--accent-teal); font-size: 12px; width: 16px; }
+    </style>
+</head>
+<body>
+	<div class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 9999; min-width: 320px;">
+	    <div id="statusToast" class="toast align-items-center text-white border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+	        <div class="d-flex p-2 align-items-center">
+	            <div class="toast-body fw-bold flex-grow-1 d-flex align-items-center gap-2">
+	                </div>
+	            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+	        </div>
+	    </div>
+	</div>
+
+    <div class="top-nav-bar">
+        <div class="container d-flex justify-content-between align-items-center" style="max-width: 210mm;">
+            <div>
+                <span class="fw-bold" style="color: var(--primary-brand); font-size: 0.9rem;"><i class="fas fa-file-signature me-2" style="color: var(--accent-teal);"></i>Quotation Builder</span>
+            </div>
+            <a th:href="@{/salesrep/opportunities}" class="btn btn-sm btn-cancel px-3" style="font-size: 0.8rem;">
+                <i class="fas fa-arrow-left me-1"></i> Back to Opportunities
+            </a>
+        </div>
+    </div>
+
+    <form th:action="@{/salesrep/save-quotation}" method="POST" id="quotationForm">
+        <input type="hidden" name="opportunityId" th:value="${baseOpp.opportunityId}">
+        <input type="hidden" name="leadId" th:value="${baseOpp.leadId}">
+
+        <div class="a4-container">
+            
+            <div class="row align-items-start mb-5">
+                <div class="col-7">
+                    <div class="doc-header-label mb-1">Commercial Estimate</div>
+                    <div class="text-secondary small fw-bold">TechNova Solutions Pvt. Ltd.</div>
+                    <div class="text-muted text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">Enterprise Technology &amp; Digital Transformation Services</div>
+                </div>
+                <div class="col-5">
+                    <table class="table table-bordered meta-table m-0">
+                        <tr>
+                            <th>Date Generated</th>
+                            <td class="font-monospace fw-bold text-dark" th:text="${currentDate}">2026-05-20</td>
+                        </tr>
+                        <tr>
+                            <th>Customer ID</th>
+                            <td class="font-monospace fw-bold" style="color: var(--accent-teal);" th:text="'TNS-CUS-' + ${baseOpp.opportunityId}">TNS-CUS-101</td>
+                        </tr>
+                        <tr>
+                            <th>Quotation ID</th>
+                            <td class="font-monospace fw-bold text-dark" th:text="'QT-' + ${nextQuoteId} + ' / v' + ${nextVersion}">QT-101 / v1</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <hr class="text-muted my-4">
+
+            <div class="row mb-5">
+                <div class="col-6">
+                    <div class="text-uppercase text-secondary fw-bold mb-2" style="font-size: 10px; letter-spacing: 0.5px;"><i class="fas fa-building me-1"></i> Client Information</div>
+                    <div class="px-1">
+                        <h6 class="fw-bold text-dark mb-2" th:text="${oppDetail.companyName}">Company Name</h6>
+                        <div class="contact-detail-line" th:if="${oppDetail.contactName != null}">
+                            <i class="fas fa-user-tie"></i> <span th:text="${oppDetail.contactName}">Contact Name</span>
+                        </div>
+                        <div class="contact-detail-line contact-info-detect" th:if="${oppDetail.contactInfo != null && !oppDetail.contactInfo.isEmpty()}" th:data-info="${oppDetail.contactInfo}">
+                            <i class="fas fa-envelope"></i> <span th:text="${oppDetail.contactInfo}">contact@example.com</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="text-uppercase text-secondary fw-bold mb-2" style="font-size: 10px; letter-spacing: 0.5px;"><i class="fas fa-user-shield me-1"></i> Issued By</div>
+                    <div class="px-1">
+                        <h6 class="fw-bold text-dark mb-2" th:text="${currentRep.fullName}">Rep Name</h6>
+                        <div class="contact-detail-line">
+                            <i class="fas fa-envelope"></i> <span th:text="${currentRep.email}">rep@technova.com</span>
+                        </div>
+                        <div class="contact-detail-line">
+                            <i class="fas fa-id-badge"></i> <span th:text="'EMP-' + ${currentRep.employeeId}">EMP-100007</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4 bg-light p-3 rounded border mx-0">
+                <div class="col-md-6">
+                    <label class="form-label text-uppercase fw-bold text-secondary" style="font-size: 10px;">Quotation Validity End Date</label>
+                    <input type="date" name="validUntil" th:value="${defaultExpiryDate}" class="form-control form-control-clean fw-medium text-dark" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-uppercase fw-bold text-secondary" style="font-size: 10px;">Currency Configuration</label>
+                    <select id="currencySelector" class="form-select form-control-clean fw-semibold" onchange="recompileDocumentFinancialFramework()">
+                        <option value="INR" th:selected="${oppCurrency == 'INR'}">
+                            INR (₹)
+                            <span th:if="${taxConfig != null and taxConfig.currency == 'INR'}" th:text="' - Taxable (' + ${taxConfig.taxLabel} + ' ' + ${taxConfig.taxPercentage} + '%)'"> - Taxable (GST 18%)</span>
+                        </option>
+                        <option value="USD" th:selected="${oppCurrency == 'USD'}">
+                            USD ($)
+                            <span th:if="${taxConfig != null and taxConfig.currency == 'USD'}" th:text="' - Taxable (' + ${taxConfig.taxLabel} + ' ' + ${taxConfig.taxPercentage} + '%)'"> - Non-Taxable (0%)</span>
+                        </option>
+                        <option value="EUR" th:selected="${oppCurrency == 'EUR'}">
+                            EUR (€)
+                            <span th:if="${taxConfig != null and taxConfig.currency == 'EUR'}" th:text="' - Taxable (' + ${taxConfig.taxLabel} + ' ' + ${taxConfig.taxPercentage} + '%)'"> - Non-Taxable (0%)</span>
+                        </option>
+                        <option value="GBP" th:selected="${oppCurrency == 'GBP'}">
+                            GBP (£)
+                            <span th:if="${taxConfig != null and taxConfig.currency == 'GBP'}" th:text="' - Taxable (' + ${taxConfig.taxLabel} + ' ' + ${taxConfig.taxPercentage} + '%)'"> - Non-Taxable (0%)</span>
+                        </option>
+                    </select>
+                    <input type="hidden" id="taxLabelValue" th:value="${taxConfig != null ? taxConfig.taxLabel : 'Tax'}">
+                    <input type="hidden" id="taxPercentValue" th:value="${taxConfig != null ? taxConfig.taxPercentage : 0}">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <table class="table table-hover align-middle workspace-table border mx-0" id="itemsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 48%;">Service / Deliverable Description</th>
+                            <th style="width: 12%; text-align: center;">Qty / Hrs</th>
+                            <th style="width: 15%; text-align: right;">Unit Rate</th>
+                            <th style="width: 18%; text-align: right; padding-right: 15px;">Line Total</th>
+                            <th style="width: 7%; text-align: center;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <input type="text" class="w-100 form-control-clean fw-medium" th:value="${oppDetail.name}" required>
+                            </td>
+                            <td>
+                                <input type="number" step="0.5" class="w-100 form-control-clean text-center qty-input" value="1.0" min="0.5" required>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" class="w-100 form-control-clean text-end rate-input" th:value="${oppDetail.value != null ? oppDetail.value : '0.00'}" min="0.00" required>
+                            </td>
+                            <td class="text-end font-monospace fw-bold px-3 row-total-label text-dark">0.00</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mt-1" onclick="appendNewServiceRow()">
+                    <i class="fas fa-plus-circle me-1"></i> Add Line Item
+                </button>
+            </div>
+
+            <div class="row justify-content-end mb-4 mx-0">
+                <div class="col-md-8 col-12 px-0">
+                    <div class="summary-box shadow-sm">
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-secondary small fw-bold">Subtotal:</span>
+                            <span class="font-monospace fw-bold text-dark text-end" id="subtotalLabel">0.00</span>
+                        </div>
+                        
+                        <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
+                            <div class="d-flex align-items-center gap-3 flex-grow-1">
+                                <span class="text-secondary small fw-bold text-nowrap" style="min-width: 100px;">Discount:</span>
+                                <div class="input-group input-group-sm flex-nowrap" style="width: 85px; min-width: 85px;">
+                                    <input type="number" id="globalDiscountPercent" class="form-control text-center p-1 fw-bold text-danger form-control-clean" value="0" min="0" max="100" oninput="recompileDocumentFinancialFramework()">
+                                    <span class="input-group-text bg-white px-2 text-muted font-monospace small" style="font-size: 11px;">%</span>
+                                </div>
+                                <span id="discountWarning" class="small fw-bold" style="font-size: 10px; display: none;"></span>
+                            </div>
+                            <span class="font-monospace fw-bold text-danger text-end ps-2" id="discountLabel" style="min-width: 120px;">0.00</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-secondary small fw-bold" id="taxHeaderLabel"
+                                  th:text="${taxConfig != null ? taxConfig.taxLabel + ' (' + taxConfig.taxPercentage + '%):' : 'GST (18%):'}">GST (18%):</span>
+                            <span class="font-monospace fw-bold text-dark text-end" id="taxLabel">0.00</span>
+                        </div>
+                        
+                        <hr class="my-2">
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-dark fw-bold small">Grand Total:</span>
+                            <span class="font-monospace fw-bold fs-5 text-end" style="color: var(--success-text);" id="grandTotalLabel">0.00</span>
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+
+            <input type="hidden" name="subtotal" id="hiddenSubtotal" th:value="${preFillSubtotal != null ? preFillSubtotal : '0.00'}">
+            <input type="hidden" name="discount" id="hiddenDiscount" th:value="${preFillDiscount != null ? preFillDiscount : '0.00'}">
+            <input type="hidden" name="tax" id="hiddenTax" th:value="${preFillTax != null ? preFillTax : '0.00'}">
+            <input type="hidden" name="grandTotal" id="hiddenGrandTotal">
+
+            <div class="mt-5 pt-3 border-top">
+                <div class="text-uppercase text-dark fw-bold mb-2" style="font-size: 11px; letter-spacing: 0.5px;">Terms &amp; Conditions:</div>
+                <ol class="condition-text ps-3 m-0">
+                    <li class="mb-1"><strong>Validity:</strong> This quotation is valid for 15 calendar days from the date of issue.</li>
+                    <li class="mb-1"><strong>Scope:</strong> This document is an estimate only. Payment is required prior to commencement of services described herein.</li>
+                    <li><strong>Acceptance:</strong> Please confirm acceptance by signing below and returning a copy to your account representative.</li>
+                </ol>
+            </div>
+
+            <div class="row" style="margin-top: 70px;">
+                <div class="col-12 text-start">
+                    <div class="mb-2 text-muted small">Client Acceptance Signature</div>
+                    <div class="signature-line mb-1"></div>
+                    <div class="text-dark small fw-bold" style="letter-spacing: 0.5px;">Authorized Signatory / Date</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="action-bar">
+            <div class="container d-flex justify-content-center align-items-center gap-3" style="max-width: 210mm;">
+                <button type="submit" name="submitAction" value="SUBMIT_APPROVAL" class="btn btn-action btn-submit-review">
+                    <i class="fas fa-paper-plane me-2"></i>Submit for Review
+                </button>
+                <button type="button" id="sendToClientBtn"
+                        class="btn btn-action btn-send-client"
+                        onclick="captureAndEmailDocument()"
+                        th:disabled="${isRevisionAfterRejection != null && isRevisionAfterRejection}"
+                        th:title="${isRevisionAfterRejection != null && isRevisionAfterRejection} ? 'Manager must approve this revision before sending to customer' : ''"
+                        th:unless="${isRevisionAfterRejection != null && isRevisionAfterRejection}">
+                    <i class="fas fa-share me-2"></i>Send to Customer
+                </button>
+                <a th:href="@{/salesrep/opportunities}" class="btn btn-action btn-cancel">
+                    <i class="fas fa-times me-1"></i> Discard
+                </a>
+            </div>
+        </div>
+    </form>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function recompileDocumentFinancialFramework() {
+            let grossSubtotal = 0;
+            const currencySymbolMap = { 'INR': '₹', 'USD': '$', 'EUR': '€', 'GBP': '£' };
+            const selectedCurrency = document.getElementById("currencySelector").value;
+            const chosenSymbol = currencySymbolMap[selectedCurrency] || '';
+            const operationalRows = document.querySelectorAll("#itemsTable tbody tr");
+            operationalRows.forEach(row => {
+                const quantityCount = parseFloat(row.querySelector(".qty-input").value) || 0;
+                const baseUnitRate = parseFloat(row.querySelector(".rate-input").value) || 0;
+                const baseRowSubtotal = quantityCount * baseUnitRate;
+                grossSubtotal += baseRowSubtotal;
+                row.querySelector(".row-total-label").innerText = chosenSymbol + baseRowSubtotal.toFixed(2);
+            });
+            const globalDiscountPercent = parseFloat(document.getElementById("globalDiscountPercent").value) || 0;
+            const combinedDiscountSum = grossSubtotal * (globalDiscountPercent / 100);
+            let corePostDiscountValue = grossSubtotal - combinedDiscountSum;
+            if (corePostDiscountValue < 0) corePostDiscountValue = 0;
+            const sendBtn = document.getElementById("sendToClientBtn");
+            const submitBtn = document.querySelector('[value="SUBMIT_APPROVAL"]');
+            const discountWarning = document.getElementById("discountWarning");
+            if (globalDiscountPercent > 20) {
+                if (sendBtn) { sendBtn.disabled = true; }
+                if (submitBtn) { submitBtn.disabled = true; }
+                discountWarning.style.display = 'inline';
+                discountWarning.innerHTML = '<i class="fas fa-ban me-1"></i>Discount exceeds 20% — not permitted';
+                discountWarning.style.color = '#e74c3c';
+            } else if (globalDiscountPercent > 10) {
+                if (sendBtn) { sendBtn.disabled = true; sendBtn.title = "Discount exceeds 10%. Manager review required."; }
+                if (submitBtn) { submitBtn.disabled = false; }
+                discountWarning.style.display = 'inline';
+                discountWarning.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Above 10% — requires manager approval';
+                discountWarning.style.color = '#f59e0b';
+            } else {
+                if (sendBtn) { sendBtn.disabled = false; sendBtn.title = ""; }
+                if (submitBtn) { submitBtn.disabled = false; }
+                discountWarning.style.display = 'none';
+            }
+            // Get tax label and percent from hidden fields (set by backend for selected currency)
+            let taxLabel = document.getElementById("taxLabelValue") ? document.getElementById("taxLabelValue").value : 'GST';
+            let taxPercent = document.getElementById("taxPercentValue") ? parseFloat(document.getElementById("taxPercentValue").value) : 18;
+            let computedTaxValue = 0;
+            if (!isNaN(taxPercent) && taxPercent > 0) {
+                computedTaxValue = corePostDiscountValue * (taxPercent / 100);
+                document.getElementById("taxHeaderLabel").innerText = taxLabel + " (" + taxPercent + "%):";
+            } else {
+                document.getElementById("taxHeaderLabel").innerText = "Tax (0%):";
+            }
+            const evaluatedGrandTotalValue = corePostDiscountValue + computedTaxValue;
+            document.getElementById("subtotalLabel").innerText = chosenSymbol + grossSubtotal.toFixed(2);
+            document.getElementById("discountLabel").innerText = "-" + chosenSymbol + combinedDiscountSum.toFixed(2);
+            document.getElementById("taxLabel").innerText = chosenSymbol + computedTaxValue.toFixed(2);
+            document.getElementById("grandTotalLabel").innerText = chosenSymbol + evaluatedGrandTotalValue.toFixed(2);
+            document.getElementById("hiddenSubtotal").value = grossSubtotal.toFixed(2);
+            document.getElementById("hiddenDiscount").value = combinedDiscountSum.toFixed(2);
+            document.getElementById("hiddenTax").value = computedTaxValue.toFixed(2);
+            document.getElementById("hiddenGrandTotal").value = evaluatedGrandTotalValue.toFixed(2);
+        }
+
+        function appendNewServiceRow() {
+            const workspaceTableBody = document.querySelector("#itemsTable tbody");
+            const compiledHtmlTableRow = document.createElement("tr");
+            compiledHtmlTableRow.innerHTML = `
+                <td><input type="text" class="w-100 form-control-clean fw-medium" required placeholder="Describe deliverable..."></td>
+                <td><input type="number" step="0.5" class="w-100 form-control-clean text-center qty-input" value="1.0" min="0.5" required></td>
+                <td><input type="number" step="0.01" class="w-100 form-control-clean text-end rate-input" value="0.00" min="0.00" required></td>
+                <td class="text-end font-monospace fw-bold px-3 row-total-label text-dark">0.00</td>
+                <td class="text-center"><button type="button" class="btn-remove-row" onclick="removeRow(this)" title="Remove"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            workspaceTableBody.appendChild(compiledHtmlTableRow);
+            bindValidationAndCalculationHooks();
+            recompileDocumentFinancialFramework();
+        }
+
+        function removeRow(btn) {
+            const row = btn.closest('tr');
+            row.remove();
+            recompileDocumentFinancialFramework();
+        }
+
+        function bindValidationAndCalculationHooks() {
+            document.querySelectorAll(".qty-input, .rate-input").forEach(elementNode => {
+                elementNode.removeEventListener("input", recompileDocumentFinancialFramework);
+                elementNode.addEventListener("input", recompileDocumentFinancialFramework);
+            });
+        }
+
+		function captureAndEmailDocument() {
+		    const targetElement = document.querySelector(".a4-container");
+		    const sendBtn = document.getElementById("sendToClientBtn");
+		    
+		    sendBtn.disabled = true;
+		    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Compiling PDF Layout...';
+
+		    const pdfOptions = {
+		        margin:       0,
+		        filename:     'Quotation.pdf',
+		        image:        { type: 'jpeg', quality: 0.98 },
+		        html2canvas:  { scale: 2, useCORS: true, logging: false },
+		        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+		    };
+
+		    html2pdf().set(pdfOptions).from(targetElement).toPdf().output('blob').then(function (pdfBlob) {
+		        const formData = new FormData();
+		        formData.append("opportunityId", document.querySelector('input[name="opportunityId"]').value);
+		        formData.append("validUntil", document.querySelector('input[name="validUntil"]').value);
+		        formData.append("subtotal", document.getElementById("hiddenSubtotal").value);
+		        formData.append("discount", document.getElementById("hiddenDiscount").value);
+		        formData.append("tax", document.getElementById("hiddenTax").value);
+		        formData.append("pdfFile", pdfBlob, "Quotation.pdf");
+
+		        // Transmit backend payload
+		        fetch('/salesrep/quotation/send-with-pdf', {
+		            method: 'POST',
+		            body: formData
+		        })
+		        .then(response => response.json())
+		        .then(data => {
+		            const toastEl = document.getElementById('statusToast');
+		            const toastBody = toastEl.querySelector('.toast-body');
+		            
+		            if (data.success) {
+		                // Style as beautiful green success alert
+		                toastEl.className = "toast align-items-center text-white border-0 shadow-lg bg-success";
+		                toastBody.innerHTML = '<i class="fas fa-check-circle fs-5"></i> ' + data.message;
+		                
+		                // Show toast container
+		                new bootstrap.Toast(toastEl, { delay: 1800 }).show();
+		                
+		                // Wait for the user to admire the green message before executing redirect
+		                setTimeout(() => {
+		                    window.location.replace('/salesrep/quotations?successMsg=Quote+sent+to+customer');
+		                }, 1800);
+		            } else {
+		                throw new Error(data.message);
+		            }
+		        })
+		        .catch(error => {
+		            console.error("Transmission error:", error);
+		            const toastEl = document.getElementById('statusToast');
+		            const toastBody = toastEl.querySelector('.toast-body');
+		            
+		            toastEl.className = "toast align-items-center text-white border-0 shadow-lg bg-danger";
+		            toastBody.innerHTML = '<i class="fas fa-times-circle fs-5"></i> ' + error.message;
+		            new bootstrap.Toast(toastEl).show();
+
+		            setTimeout(() => { window.location.reload(); }, 2500);
+		        });
+		    });
+		}
+
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelectorAll('.contact-info-detect').forEach(function(el) {
+                var info = el.getAttribute('data-info') || '';
+                if (/^[\+]?[\d\s\-\(\)]{7,}$/.test(info.trim())) {
+                    el.querySelector('i').className = 'fas fa-phone';
+                }
+            });
+        });
+
+        bindValidationAndCalculationHooks();
+        recompileDocumentFinancialFramework();
+    </script>
+</body>
+</html>

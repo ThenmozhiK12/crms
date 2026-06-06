@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Lead Tracking & Allocation | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+        .card-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+            margin-bottom: 30px;
+            border: 1px solid var(--border-soft);
+        }
+
+        .btn-round-robin { background-color: var(--accent-teal); color: white; border: none; border-radius: 6px; font-weight: 500; transition: background-color 0.2s; }
+        .btn-round-robin:hover { background-color: #22879a; color: white; }
+
+        .scrollable-table-wrapper { max-height: 480px; overflow-y: auto; overflow-x: hidden; }
+        .scrollable-table-wrapper thead th { position: sticky; top: 0; background-color: var(--surface-head) !important; z-index: 10; box-shadow: inset 0 -1px 0 rgba(31,45,58,0.12); }
+
+        /* Keeps important headers and controls on a single line */
+        .unassigned-leads-table th,
+        #allocatedLeadsTable th { white-space: nowrap; background-color: var(--surface-head) !important; }
+        .unassigned-leads-table th:last-child,
+        .unassigned-leads-table td:last-child { min-width: 230px; }
+        .unassigned-leads-table td:last-child form,
+        #allocatedLeadsTable td:last-child form { flex-wrap: nowrap; }
+        #allocatedLeadsTable th:last-child,
+        #allocatedLeadsTable td:last-child { min-width: 230px; }
+
+        /* Custom Hover Adjustments to Match Theme Accent Colors */
+        .btn-assign-custom { border-radius: 6px; font-size: 0.8rem; padding: 4px 8px; transition: all 0.2s ease-in-out; }
+        .btn-assign-custom:hover { background-color: var(--accent-teal) !important; border-color: var(--accent-teal) !important; color: white !important; }
+        
+        .btn-transfer-custom { border-radius: 6px; font-size: 0.8rem; padding: 4px 6px; white-space: nowrap; transition: all 0.2s ease-in-out; }
+        .btn-transfer-custom:hover { background-color: var(--accent-soft) !important; border-color: var(--accent-teal) !important; color: var(--accent-teal) !important; }
+
+        /* Optimized clean padding to bring pagination directly into view */
+        .table > tbody > tr > td,
+        .table > thead > tr > th {
+            padding: 8px 8px !important;
+        }
+
+        .popover { max-width: 280px; box-shadow: 0 4px 12px rgba(31,45,58,0.12); border-radius: 8px; border: 1px solid var(--border-soft); }
+        .popover-header { font-weight: 700; font-size: 13px; background-color: var(--surface-head); border-bottom: 1px solid #e7edf4; }
+        .popover-body { font-size: 13px; color: #4a5568; }
+
+        .btn-info-eye { border: none; background: transparent; padding: 4px 8px; color: var(--accent-teal); transition: transform 0.2s, color 0.2s; display: inline-block; }
+        .btn-info-eye:hover { color: var(--primary-brand); transform: scale(1.15); }
+
+        .nav-tabs { border-bottom: 1px solid var(--border-soft); }
+        .nav-tabs .nav-link { border: none; color: #667085; font-weight: 600; padding: 12px 20px; border-bottom: 3px solid transparent; background: transparent; }
+        .nav-tabs .nav-link.active { color: var(--primary-brand) !important; border-bottom: 3px solid var(--accent-teal) !important; background: linear-gradient(180deg, rgba(42,157,178,0.08), rgba(42,157,178,0)); }
+
+        /* Disables any table header sorting text decoration/pointers */
+        table.dataTable thead th { background-image: none !important; padding-right: 12px !important; cursor: default !important; }
+        table.dataTable thead th.sorting::after,
+        table.dataTable thead th.sorting::before,
+        table.dataTable thead th.sorting_asc::after,
+        table.dataTable thead th.sorting_asc::before,
+        table.dataTable thead th.sorting_desc::after,
+        table.dataTable thead th.sorting_desc::before { display: none !important; content: "" !important; }
+
+        .table-controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px; }
+
+        .custom-filter-dropdown { display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: #4f5f6f; font-weight: 500; }
+        .custom-filter-dropdown select { border-radius: 6px; padding: 6px 12px; border: 1px solid #c8d6e5; outline: none; background-color: #fff; cursor: pointer; font-size: 0.875rem; }
+
+        .custom-search-container { display: flex; align-items: center; position: relative; }
+        .custom-search-container input { border-radius: 6px; border: 1px solid #c8d6e5; padding: 6px 15px 6px 35px; font-size: 0.875rem; width: 240px; outline: none; transition: border-color 0.2s; }
+        .custom-search-container input:focus { border-color: var(--accent-teal); }
+        .custom-search-container i { position: absolute; left: 14px; color: #a0aec0; }
+
+        /* Compact pagination structure prevents vertical scroll overflow */
+        .dataTables_wrapper .dataTables_paginate { display: flex; justify-content: center; margin-top: 15px !important; }
+        .pagination { display: flex; gap: 5px; padding-left: 0; list-style: none; margin-bottom: 0; }
+        .pagination .page-item .page-link { border-radius: 4px !important; margin: 0 2px; border: 1px solid #d7e3ef; color: #495057; padding: 5px 10px; font-size: 13px; font-weight: 500; transition: all 0.2s ease; box-shadow: none !important; background-color: #fff; }
+        .pagination .page-item.active .page-link { background-color: var(--primary-brand) !important; border-color: var(--primary-brand) !important; color: white !important; }
+        .pagination .page-item:hover .page-link { background-color: var(--accent-soft); color: var(--primary-brand); }
+        
+        .badge-status { font-size: 0.75rem; font-weight: 600; padding: 5px 10px; border-radius: 4px; text-transform: uppercase; display: inline-block; }
+        .bg-assigned { background-color: #e3f2fd; color: #0d47a1; }
+        .bg-contacted { background-color: #fff3e0; color: #e65100; }
+        .bg-prospecting { background-color: #e8f5e9; color: #1b5e20; }
+        .bg-proposal { background-color: #f3e5f5; color: #4a148c; }
+        .bg-negotiation { background-color: #eceff1; color: #263238; }
+        .bg-won { background-color: #e8f8f5; color: #008f5a; }
+        .bg-lost { background-color: #fce4ec; color: #c2185b; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:replace="~{fragments/sidebar :: manager-sidebar}"></div>
+
+            <main class="main-content">
+                <div class="mb-4">
+                    <h3 class="mb-1">Lead Allocation Management</h3>
+                </div>
+
+                <ul class="nav nav-tabs mb-4" id="managerDashboardTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="unassigned-pool-tab" data-bs-toggle="tab" data-bs-target="#unassigned-pool-pane" type="button" role="tab">
+                            <i class="fas fa-inbox me-2"></i>Incoming Lead Pool
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="allocated-track-tab" data-bs-toggle="tab" data-bs-target="#allocated-track-pane" type="button" role="tab">
+                            <i class="fas fa-route me-2"></i>Allocated Pipelines Track
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="managerDashboardTabsContent">
+                    <div class="tab-pane fade show active" id="unassigned-pool-pane" role="tabpanel">
+                        <div class="card-panel">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h5 class="m-0 fw-bold" style="color: var(--primary-brand);">
+                                    <i class="fas fa-list-ul me-2" style="color: var(--accent-teal);"></i>Incoming Lead Allocation Pool (<span th:text="${unassignedCount}">0</span>)
+                                </h5>
+                                <form th:action="@{/manager/auto-assign}" method="post" class="m-0">
+                                    <button type="submit" class="btn btn-round-robin btn-sm px-3 shadow-sm">
+                                        <i class="fas fa-sync-alt me-2"></i>Auto-Distribute
+                                    </button>
+                                </form>
+                            </div>
+                            
+                            <div class="scrollable-table-wrapper">
+                                <table class="table table-hover align-middle mb-0 unassigned-leads-table" style="table-layout: auto; width: 100%;">
+                                    <thead class="table-light text-secondary">
+                                        <tr>
+                                            <th style="width: 20%;">Name</th>
+                                            <th style="width: 25%;">Company Name</th>
+                                            <th style="width: 25%;">Contact Info</th>
+                                            <th style="width: 7%;" class="text-center">Info</th>
+                                            <th style="width: 23%;">Manual Assignment</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="lead : ${unassignedLeads}">
+                                            <td th:text="${lead.leadName}" class="fw-semibold text-truncate" style="color: var(--primary-brand);">Name</td>
+                                            <td th:text="${lead.companyName != null && !lead.companyName.isEmpty() ? lead.companyName : '---'}" class="text-truncate">---</td>
+                                            <td th:text="${lead.contactInfo}" class="text-truncate">clark@kent.com</td>
+                                            <td class="text-center">
+                                                <button type="button" class="btn-info-eye" 
+                                                        data-bs-toggle="popover" 
+                                                        data-bs-placement="left"
+                                                        th:data-bs-title="${lead.leadName != null ? lead.leadName : 'Lead Query'}"
+                                                        th:data-bs-content="${'Source: ' + (lead.source != null ? lead.source : 'N/A') + ' — ' + (lead.description != null && !lead.description.isEmpty() ? lead.description : 'No detailed inquiry logs recorded.')}">
+                                                    <i class="fas fa-eye fa-lg"></i>
+                                                </button>
+                                            </td>
+                                            <td>
+                                                <form th:action="@{/manager/assign-lead}" method="post" class="d-flex m-0 align-items-center">
+                                                    <input type="hidden" name="leadId" th:value="${lead.leadId}">
+                                                    <select name="repId" class="form-select form-select-sm me-1" style="border-radius: 6px; font-size: 0.8rem; padding: 4px;" required>
+                                                        <option value="" disabled selected>Select...</option>
+                                                        <option th:each="rep : ${salesReps}" th:value="${rep.id}" th:text="${rep.username}">Rep Name</option>
+                                                    </select>
+                                                    <button class="btn btn-sm btn-outline-dark btn-assign-custom">Assign</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(unassignedLeads)}">
+                                            <td colspan="5" class="text-center py-5 text-muted small">No unassigned leads in your domain pool.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="allocated-track-pane" role="tabpanel">
+                        <div class="card-panel">
+                            <div class="mb-4">
+                                <h5 class="fw-bold m-0" style="color: var(--primary-brand);">
+                                    <i class="fas fa-chart-pie me-2" style="color: var(--accent-teal);"></i>Allocated Pipelines Monitor Track
+                                </h5>
+                            </div>
+                            
+                            <div class="table-controls-row">
+                                <div class="custom-filter-dropdown">
+                                    <label for="tableSortBySelector"><i class="fas fa-sort me-1 text-muted"></i> Sort By:</label>
+                                    <select id="tableSortBySelector">
+                                        <option value="newest" selected>Newly Allocated</option>
+                                        <option value="rep">Sales Representative</option>
+                                        <option value="status">Pipeline Status</option>
+                                    </select>
+                                </div>
+                                <div class="custom-search-container">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text" id="tableSearchInput" placeholder="Global Search...">
+                                </div>
+                            </div>
+                                
+                            <div>
+                                <table id="allocatedLeadsTable" class="table table-hover align-middle mb-0 w-100" style="table-layout: auto;">
+                                    <thead class="text-secondary">
+                                        <tr>
+                                            <th style="width: 10%;">Lead ID</th>
+                                            <th style="width: 20%;">Lead Name</th>
+                                            <th style="width: 22%;">Company Name</th>
+                                            <th style="width: 18%;">Assigned To</th>
+                                            <th style="width: 14%;">Status</th>
+                                            <th style="width: 16%;" class="text-center">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="lead : ${allocatedLeads}">
+                                            <td class="fw-semibold text-secondary text-truncate" th:text="${'#LD-' + lead.leadId}">#LD-4</td>
+                                            <td th:text="${lead.name}" class="fw-semibold text-truncate" style="color: var(--primary-brand);">Rohan Deshmukh</td>
+                                            <td th:text="${lead.companyName}" class="text-truncate">Zoho Cloud Platforms</td>
+                                            <td class="text-truncate">
+                                                <span class="fw-medium" style="color: var(--primary-brand);">
+                                                    <i class="far fa-user me-1 small text-muted"></i>
+                                                    <span th:text="${repNameMap.get(lead.assignedTo) != null ? repNameMap.get(lead.assignedTo) : 'Unknown Rep'}">priya_cloud</span>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span th:if="${lead.displayStatus == 'ASSIGNED'}" class="badge-status bg-assigned">ASSIGNED</span>
+                                                <span th:if="${lead.displayStatus == 'CONTACTED'}" class="badge-status bg-contacted">CONTACTED</span>
+                                                <span th:if="${lead.displayStatus == 'PROSPECTING'}" class="badge-status bg-prospecting">PROSPECTING</span>
+                                                <span th:if="${lead.displayStatus == 'PROPOSAL'}" class="badge-status bg-proposal">PROPOSAL</span>
+                                                <span th:if="${lead.displayStatus == 'NEGOTIATION'}" class="badge-status bg-negotiation">NEGOTIATION</span>
+                                                <span th:if="${lead.displayStatus == 'CLOSED_WON'}" class="badge-status bg-won">CLOSED_WON</span>
+                                                <span th:if="${lead.displayStatus == 'CLOSED_LOST'}" class="badge-status bg-lost">CLOSED_LOST</span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex justify-content-center align-items-center">
+                                                    <form th:if="${lead.reassignable}" th:action="@{/manager/reassign-pipeline-item}" method="post" class="d-flex align-items-center m-0 w-100">
+                                                        <input type="hidden" name="leadId" th:value="${lead.leadId}">
+                                                        <input type="hidden" name="opportunityId" th:value="${lead.opportunityId}">
+                                                        
+                                                        <select name="repId" class="form-select form-select-sm me-1" style="border-radius: 6px; font-size: 0.8rem; padding: 4px;" required>
+                                                            <option value="" disabled selected>Transfer...</option>
+                                                            <option th:each="rep : ${salesReps}" 
+                                                                    th:if="${rep.id.intValue() != lead.assignedTo}"
+                                                                    th:value="${rep.id}" 
+                                                                    th:text="${rep.username}">Transfer Rep</option>
+                                                        </select>
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary btn-transfer-custom">
+                                                            <i class="fas fa-random"></i>
+                                                        </button>
+                                                    </form>
+                                                    <span th:if="${!lead.reassignable}" class="text-muted small fw-semibold py-1">
+                                                        <i class="fas fa-lock me-1 text-secondary"></i> Locked
+                                                    </span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]');
+            const popoverList = [...popoverTriggerList].map(popoverTriggerEl => new bootstrap.Popover(popoverTriggerEl, {
+                trigger: 'click'
+            }));
+
+            // Close popover when clicking outside
+            document.addEventListener('click', function(e) {
+                popoverTriggerList.forEach(el => {
+                    if (!el.contains(e.target)) {
+                        bootstrap.Popover.getInstance(el)?.hide();
+                    }
+                });
+            });
+            
+            const dataTableInstance = $('#allocatedLeadsTable').DataTable({
+                "paging": true,
+                "pageLength": 6,
+                "searching": true,
+                "ordering": true,  
+                "info": false,
+                "dom": "tp",
+                "order": [ [0, "desc"] ],
+                "columnDefs": [
+                    { "orderable": false, "targets": "_all" } 
+                ],
+                "language": {
+                    "emptyTable": "No allocated pipelines recorded under your active sales team hierarchy.",
+                    "paginate": {
+                        "previous": "<i class='fas fa-chevron-left'></i>",
+                        "next": "<i class='fas fa-chevron-right'></i>"
+                    }
+                }
+            });
+
+            $('#tableSortBySelector').on('change', function() {
+                const selectedCriteria = $(this).val();
+                if (selectedCriteria === "newest") {
+                    dataTableInstance.order([0, 'desc']).draw();
+                } else if (selectedCriteria === "rep") {
+                    dataTableInstance.order([3, 'asc']).draw();
+                } else if (selectedCriteria === "status") {
+                    dataTableInstance.order([4, 'asc']).draw();
+                }
+            });
+
+            $('#tableSearchInput').on('keyup', function() {
+                dataTableInstance.search($(this).val()).draw();
+            });
+        });
+    </script>
+</body>
+</html>

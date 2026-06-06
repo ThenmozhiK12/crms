@@ -1,0 +1,258 @@
+    <!-- Success Toast -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div id="successToast" class="toast align-items-center text-white border-0" role="alert" style="background-color: var(--accent-teal);" th:if="${successMsg != null}">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold">
+                    <i class="fas fa-check-circle me-2"></i><span th:text="${successMsg}">Invoice sent successfully</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+    <script th:if="${successMsg != null}">
+        document.addEventListener("DOMContentLoaded", function() {
+            var toast = new bootstrap.Toast(document.getElementById('successToast'), { delay: 3000 });
+            toast.show();
+        });
+    </script>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sales Orders | Billing Admin | CRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    
+    <style>
+        :root { 
+            --sidebar-bg: #2c3e50; 
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --surface-head: #edf3f8;
+            --border-soft: #dde7f0;
+            --text-muted: #667085;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; overflow-x: hidden; color: var(--primary-brand-deep); }
+        .main-content { margin-left: 16.66%; padding: 30px; width: calc(100% - 16.66%); }
+
+        .order-card {
+            background: var(--surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 24px;
+            height: 100%;
+            box-shadow: 0 4px 14px rgba(31, 45, 58, 0.06);
+            transition: box-shadow 0.2s, border-color 0.2s;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .order-card:hover {
+            box-shadow: 0 8px 24px rgba(31, 45, 58, 0.12);
+            border-color: var(--accent-teal);
+        }
+
+        .order-id-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: var(--accent-soft);
+            color: var(--accent-teal);
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .order-service-name {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--primary-brand);
+            margin-bottom: 4px;
+            padding-right: 70px;
+        }
+
+        .order-company-name {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .order-details-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            background: var(--bg-app);
+            border-radius: 8px;
+        }
+
+        .detail-item { text-align: center; }
+        .detail-label { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 3px; }
+        .detail-value { font-size: 0.92rem; font-weight: 700; color: var(--primary-brand); }
+        .detail-value.status { font-size: 0.8rem; font-weight: 600; }
+        .status-pending { color: #e67e22; }
+        .status-processing { color: #2980b9; }
+        .status-shipped { color: #8e44ad; }
+        .status-completed { color: #27ae60; }
+        .status-cancelled { color: #7f8c8d; }
+
+        .order-action { text-align: center; }
+
+        .btn-generate {
+            display: inline-block;
+            border-radius: 6px; font-size: 0.76rem; padding: 7px 14px;
+            background-color: var(--accent-teal); color: #fff; border: none;
+            font-weight: 600; transition: all 0.2s; white-space: nowrap;
+            text-decoration: none;
+        }
+        .btn-generate:hover { background-color: #238a9c; color: #fff; transform: translateY(-1px); text-decoration: none; }
+
+        .btn-generated {
+            display: inline-block;
+            border-radius: 6px; font-size: 0.74rem; padding: 6px 12px;
+            background-color: #e8f8f5; color: #008f5a; border: 1px solid #b2dfdb;
+            font-weight: 600; cursor: default; white-space: nowrap;
+            text-align: center;
+        }
+
+        .view-invoice-link {
+            font-size: 0.72rem; color: var(--accent-teal); text-decoration: none; font-weight: 600;
+            display: inline-block; margin-left: 6px;
+        }
+        .view-invoice-link:hover { text-decoration: underline; }
+
+        .order-action {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-soft);
+        }
+        .action-left { font-size: 0.75rem; color: var(--text-muted); }
+        .action-left .badge { font-size: 0.68rem; }
+        .action-right { text-align: right; }
+
+        .empty-state {
+            text-align: center; padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 15px; color: #cdd8e3; }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+        
+            <div th:replace="~{fragments/sidebar :: billing-sidebar}"></div>
+
+            <main class="main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="m-0">Sales Orders <span class="text-muted small" th:text="'(' + ${currency} + ' Region)'"></span></h3>
+                    <span class="text-muted small fw-semibold" th:text="${#lists.size(orderCards)} + ' orders'"></span>
+                </div>
+
+                <!-- Order Cards Grid: 2 per row -->
+                <div th:if="${!#lists.isEmpty(orderCards)}" class="row g-4">
+                    <div th:each="card : ${orderCards}" class="col-md-6">
+                        <div class="order-card" th:id="'order-card-' + ${card.orderId}">
+                            
+                            <!-- Order ID Badge (top right) -->
+                            <span class="order-id-badge">ORD-<span th:text="${card.orderId}"></span></span>
+
+                            <!-- Service Name -->
+                            <div class="order-service-name" th:text="${card.serviceName}">Cloud Migration</div>
+
+                            <!-- Company Name -->
+                            <div class="order-company-name">
+                                <i class="fas fa-building me-1"></i><span th:text="${card.companyName}">Acme Corp</span>
+                            </div>
+
+                            <!-- Details Row -->
+                            <div class="order-details-row">
+                                <div class="detail-item">
+                                    <div class="detail-label">Order Total</div>
+                                    <div class="detail-value" th:text="'₹' + ${#numbers.formatDecimal(card.orderTotal, 1, 2)}">₹0.00</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Order Date</div>
+                                    <div class="detail-value" th:text="${card.orderDate}">2026-05-24</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Order Status</div>
+                                    <div class="detail-value status" 
+                                         th:classappend="${card.fulfillmentStatus == 'PENDING'} ? 'status-pending' : (${card.fulfillmentStatus == 'PROCESSING'} ? 'status-processing' : (${card.fulfillmentStatus == 'SHIPPED'} ? 'status-shipped' : (${card.fulfillmentStatus == 'COMPLETED'} ? 'status-completed' : 'status-cancelled')))"
+                                         th:text="${card.fulfillmentStatus}">PENDING</div>
+                                </div>
+                            </div>
+
+                            <!-- Action -->
+                            <div class="order-action">
+                                <div class="action-left">
+                                    <div th:if="${card.invoiceGenerated}">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span th:if="${card.paymentStatus == 'PAID'}" class="badge bg-success" style="font-size: 0.66rem;">PAID</span>
+                                            <span th:if="${card.paymentStatus == 'PARTIALLY_PAID'}" class="badge bg-info" style="font-size: 0.66rem;">PARTIAL</span>
+                                            <span th:if="${card.paymentStatus == 'UNPAID'}" class="badge bg-warning text-dark" style="font-size: 0.66rem;">UNPAID</span>
+                                            <span th:if="${card.paymentStatus == 'OVERDUE'}" class="badge bg-danger" style="font-size: 0.66rem;">OVERDUE</span>
+                                        </div>
+                                        <div class="mt-1" style="font-size: 0.7rem; color: var(--text-muted);">
+                                            Paid: <span style="color: #008f5a; font-weight: 700;" th:text="'₹' + ${#numbers.formatDecimal(card.amountPaid, 1, 2)}">₹0</span>
+                                            <span class="text-muted">/ ₹<span th:text="${#numbers.formatDecimal(card.orderTotal, 1, 2)}">0</span></span>
+                                        </div>
+                                    </div>
+                                    <div th:unless="${card.invoiceGenerated}">
+                                        <span class="text-muted small"><i class="fas fa-file-circle-exclamation me-1"></i>No invoice yet</span>
+                                    </div>
+                                </div>
+                                <div class="action-right">
+                                    <div th:if="${card.invoiceGenerated}">
+                                        <span class="btn-generated"><i class="fas fa-check-circle me-1"></i>Generated</span>
+                                        <a th:href="@{/billing/view-invoice/{id}(id=${card.orderId})}" class="view-invoice-link">
+                                            <i class="fas fa-eye me-1"></i>View
+                                        </a>
+                                    </div>
+                                    <a th:unless="${card.invoiceGenerated}" th:href="@{/billing/generate-invoice/{id}(id=${card.orderId})}" class="btn-generate">
+                                        <i class="fas fa-file-circle-plus me-1"></i>Generate Invoice
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div th:if="${#lists.isEmpty(orderCards)}" class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p class="fw-semibold">No sales orders mapped to your region yet.</p>
+                    <p class="small">Orders with INR currency will appear here once created.</p>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const params = new URLSearchParams(window.location.search);
+            const highlightId = params.get('highlight');
+            if (highlightId) {
+                const card = document.getElementById('order-card-' + highlightId);
+                if (card) {
+                    card.style.border = '2px solid #2a9db2';
+                    card.style.boxShadow = '0 0 20px rgba(42, 157, 178, 0.3)';
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

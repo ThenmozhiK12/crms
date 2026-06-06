@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sales Manager Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        :root {
+            --sidebar-bg: #2c3e50;
+            --primary-brand: #2c3e50;
+            --primary-brand-deep: #1f2d3a;
+            --accent-teal: #2a9db2;
+            --accent-soft: #e7f4f7;
+            --bg-app: #f3f6f9;
+            --surface: #ffffff;
+            --table-head: #edf3f8;
+            --text-muted: #667085;
+        }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; color: var(--primary-brand-deep); }
+        .main-content { margin-left: 16.66%; padding: 30px; }
+        .card {
+            border-radius: 12px;
+            border: 1px solid #e3ebf3;
+            background: var(--surface);
+            box-shadow: 0 6px 18px rgba(31, 45, 58, 0.08);
+        }
+        .kpi-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px; }
+        .kpi-value { font-size: 1.5rem; font-weight: 700; color: var(--primary-brand); margin-top: 5px; }
+        .table thead th {
+            background-color: var(--table-head);
+            color: var(--primary-brand);
+            border-bottom-color: #d9e4ef;
+            font-weight: 600;
+        }
+        .table tbody td { border-color: #ecf1f6; }
+        
+        .progress {
+            background-color: #dbe6ef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .win-rate-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 160px;
+        }
+        .win-rate-text {
+            min-width: 55px;
+            text-align: right;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <nav th:replace="~{fragments/sidebar :: manager-sidebar}"></nav>
+
+    <main class="main-content">
+        <h3 class="mb-4">Sales Manager Overview</h3>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card p-4">
+                    <div class="kpi-title">Total Pipeline</div>
+                    <div class="kpi-value format-currency-value" th:data-raw-val="${totalPipeline != null ? totalPipeline : 0}">₹0.00</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-4">
+                    <div class="kpi-title">Total Won</div>
+                    <div class="kpi-value format-currency-value" th:data-raw-val="${totalWon != null ? totalWon : 0}">₹0.00</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-4">
+                    <div class="kpi-title">Win Rate</div>
+                    <div class="kpi-value" th:text="${winRate != null ? winRate + '%' : '0%'}">0%</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-4">
+                    <div class="kpi-title">Avg Deal Size</div>
+                    <div class="kpi-value format-currency-value" th:data-raw-val="${avgDealSize != null ? avgDealSize : 0}">₹0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <div class="card p-4">
+                    <h5>Top Sales Reps</h5>
+                    <p class="text-muted small">Recent best performers</p>
+                    
+                    <table class="table table-hover mt-3 align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">#</th>
+                                <th>Rep Name</th>
+                                <th>Deals Won</th>
+                                <th>Revenue</th>
+                                <th style="width: 180px;">Win Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="rep, iterStat : ${topReps}">
+                                <td th:text="${iterStat.count}">1</td>
+                                <td class="fw-semibold" th:text="${rep.fullName}">Name</td>
+                                <td th:text="${rep.closedDealsCount}">0</td>
+                                <td class="format-currency-value" th:data-raw-val="${rep.totalPipelineValue}">₹0.00</td>
+                                <td>
+                                    <div class="win-rate-wrapper">
+                                        <div class="progress flex-grow-1" style="height: 8px;">
+                                               <div class="progress-bar" role="progressbar" 
+                                                       th:style="'width: ' + ${rep.conversionRate} + '%; background-color: var(--accent-teal);'"></div>
+                                        </div>
+                                        <span class="win-rate-text" th:text="${#numbers.formatDecimal(rep.conversionRate, 1, 1) + '%'}">50%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card p-4">
+                    <h5>Deal Stages</h5>
+                    <p class="text-muted small">Distribution of active deals</p>
+                    
+                    <div id="dealStagesChart" style="min-height: 160px;"></div>
+
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div><i class="fas fa-circle" style="color: #2a9db2; font-size: 0.5rem;"></i> <small>Prospecting</small></div>
+                                <span class="fw-bold small" th:text="${counts?.PROSPECTING != null ? counts.PROSPECTING : 0}">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div><i class="fas fa-circle" style="color: #4b7bec; font-size: 0.5rem;"></i> <small>Proposal</small></div>
+                                <span class="fw-bold small" th:text="${counts?.PROPOSAL != null ? counts.PROPOSAL : 0}">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div><i class="fas fa-circle" style="color: #6c63ff; font-size: 0.5rem;"></i> <small>Negotiation</small></div>
+                                <span class="fw-bold small" th:text="${counts?.NEGOTIATION != null ? counts.NEGOTIATION : 0}">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div><i class="fas fa-circle" style="color: #1b8f73; font-size: 0.5rem;"></i> <small>Closed Won</small></div>
+                                <span class="fw-bold small" th:text="${counts?.CLOSED_WON != null ? counts.CLOSED_WON : 0}">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div><i class="fas fa-circle" style="color: #a8558f; font-size: 0.5rem;"></i> <small>Closed Lost</small></div>
+                                <span class="fw-bold small" th:text="${counts?.CLOSED_LOST != null ? counts.CLOSED_LOST : 0}">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script th:inline="javascript">
+        var counts = /*[[${counts}]]*/ {};
+        if (!counts) {
+            counts = { PROSPECTINg: 0, PROPOSAL: 0, NEGOTIATION: 0, CLOSED_WON: 0, CLOSED_LOST: 0 };
+        }
+
+        var options = {
+            series: [
+                counts.PROSPECTING || 0, 
+                counts.PROPOSAL || 0, 
+                counts.NEGOTIATION || 0, 
+                counts.CLOSED_WON || 0, 
+                counts.CLOSED_LOST || 0
+            ],
+            labels: ['Prospecting', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'],
+            chart: {
+                type: 'donut',
+                height: 210
+            },
+            tooltip: {
+                enabled: false
+            },
+            states: {
+                hover: {
+                    filter: {
+                        type: 'none'
+                    }
+                }
+            },
+            colors: ['#2a9db2', '#4b7bec', '#6c63ff', '#1b8f73', '#a8558f'],
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '60%',
+                        labels: {
+                            show: true,
+                            total: {
+                                show: true,
+                                label: 'Deals',
+                                formatter: function (w) {
+                                    return Object.values(counts).reduce((a, b) => (a || 0) + (b || 0), 0);
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            legend: { show: false }
+        };
+        
+        var chartElement = document.querySelector("#dealStagesChart");
+        if(chartElement) {
+            new ApexCharts(chartElement, options).render();
+        }
+    </script>
+    <script th:src="@{/js/currency-formatter.js}"></script>
+</body>
+</html>

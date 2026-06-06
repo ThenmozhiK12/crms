@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Configuration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" th:href="@{/css/crms-theme.css}">
+    <style>
+        :root { --primary-brand: #2c3e50; --accent-teal: #2a9db2; --bg-app: #f3f6f9; --surface: #ffffff; --border-soft: #dde7f0; --text-muted: #667085; }
+        body { background-color: var(--bg-app); font-family: 'Segoe UI', sans-serif; }
+        .main-content { margin-left: 16.66%; padding: 28px 32px; width: calc(100% - 16.66%); }
+        .card-panel { background: var(--surface); border-radius: 12px; padding: 24px; box-shadow: 0 4px 14px rgba(31,45,58,0.06); border: 1px solid var(--border-soft); margin-bottom: 24px; }
+        .table thead th { background-color: #edf3f8 !important; color: #4f5f6f; font-weight: 600; font-size: 0.8rem; border: none; }
+        .table tbody td { font-size: 0.82rem; vertical-align: middle; border-color: #f0f4f8; }
+        .table tbody tr:hover { background-color: #f8fbfd; }
+        .section-header { font-size: 0.95rem; font-weight: 700; color: var(--primary-brand); margin-bottom: 16px; }
+        .btn-act { font-size: 0.72rem; padding: 3px 8px; border-radius: 5px; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .dot-active { background: #2ecc71; }
+        .dot-inactive { background: #e74c3c; }
+    </style>
+</head>
+<body>
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div th:replace="~{fragments/sidebar :: admin-sidebar}"></div>
+
+        <main class="main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold m-0" style="color: var(--primary-brand);">
+                    <i class="fas fa-cog me-2" style="color: var(--accent-teal);"></i>Configuration
+                </h4>
+            </div>
+
+            <!-- Alerts -->
+            <div th:if="${param.saved}" class="alert alert-success alert-dismissible fade show py-2 small mb-3">
+                <i class="fas fa-check-circle me-1"></i> Tax config saved for: <strong th:text="${param.saved}"></strong>
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${param.discountSaved}" class="alert alert-success alert-dismissible fade show py-2 small mb-3">
+                <i class="fas fa-check-circle me-1"></i> Discount config saved for: <strong th:text="${param.discountSaved}"></strong>
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${param.taxDeleted}" class="alert alert-warning alert-dismissible fade show py-2 small mb-3">
+                <i class="fas fa-trash me-1"></i> Tax configuration deleted.
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- Tax Configuration -->
+            <div class="card-panel">
+                <h6 class="section-header"><i class="fas fa-receipt me-2 text-primary"></i>Tax Configuration</h6>
+                <p class="text-muted small mb-3">Set tax rates per currency. This applies to all invoices and quotations.</p>
+
+                <form th:action="@{/admin/save-tax}" method="post" class="row g-2 align-items-end mb-4 p-3" style="background:#f8fafc; border-radius:8px; border:1px solid var(--border-soft);">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Currency</label>
+                        <select name="currency" class="form-select form-select-sm" required>
+                            <option value="INR">INR (₹)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Tax Label</label>
+                        <input type="text" name="taxLabel" class="form-control form-control-sm" placeholder="e.g. GST, VAT" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Tax %</label>
+                        <input type="number" name="taxPercentage" class="form-control form-control-sm" step="0.01" min="0" placeholder="18.0" required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold"><i class="fas fa-save me-1"></i>Save Tax</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Currency</th>
+                                <th>Tax Label</th>
+                                <th>Tax %</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="tc : ${taxConfigs}">
+                                <td class="fw-semibold" th:text="${tc.currency}">INR</td>
+                                <td th:text="${tc.taxLabel}">GST</td>
+                                <td th:text="${tc.taxPercentage != null ? tc.taxPercentage + '%' : '---'}">18%</td>
+                                <td>
+                                    <form th:action="@{/admin/delete-tax}" method="post" class="d-inline" onsubmit="return confirm('Delete this tax config?');">
+                                        <input type="hidden" name="taxId" th:value="${tc.id}">
+                                        <button type="submit" class="btn btn-outline-danger btn-act"><i class="fas fa-trash-alt me-1"></i>Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(taxConfigs)}">
+                                <td colspan="4" class="text-center text-muted py-3">No tax configurations set. Add one above.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Divider -->
+            <hr style="border-top: 2px dashed #dde7f0; margin: 8px 0 24px 0;">
+
+            <!-- Discount Configuration section removed: maxDiscount is not stored or used anymore. -->
+
+            <!-- Account Manager & Billing Admin Monitor -->
+            <div class="card-panel">
+                <h6 class="section-header"><i class="fas fa-user-shield me-2 text-info"></i>Account Manager & Billing Admin Status Monitor</h6>
+                <p class="text-muted small mb-3">Monitor the current status of all Account Managers and Billing Admins in the system.</p>
+
+                <div class="row g-4">
+                    <!-- Account Managers -->
+                    <div class="col-md-6">
+                        <h6 class="fw-bold small mb-2"><i class="fas fa-user-tie me-1 text-success"></i>Account Managers</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Username</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="am : ${accountManagers}">
+                                        <td class="fw-semibold" th:text="${am.fullName != null ? am.fullName : '---'}">Name</td>
+                                        <td th:text="${am.username}">user</td>
+                                        <td>
+                                            <span th:if="${am.status == 'ACTIVE'}"><span class="status-dot dot-active"></span>Active</span>
+                                            <span th:if="${am.status != 'ACTIVE'}"><span class="status-dot dot-inactive"></span>Inactive</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(accountManagers)}">
+                                        <td colspan="3" class="text-center text-muted py-2 small">No Account Managers found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Billing Admins -->
+                    <div class="col-md-6">
+                        <h6 class="fw-bold small mb-2"><i class="fas fa-file-invoice-dollar me-1 text-warning"></i>Billing Admins</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Username</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="ba : ${billingAdmins}">
+                                        <td class="fw-semibold" th:text="${ba.fullName != null ? ba.fullName : '---'}">Name</td>
+                                        <td th:text="${ba.username}">user</td>
+                                        <td>
+                                            <span th:if="${ba.status == 'ACTIVE'}"><span class="status-dot dot-active"></span>Active</span>
+                                            <span th:if="${ba.status != 'ACTIVE'}"><span class="status-dot dot-inactive"></span>Inactive</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(billingAdmins)}">
+                                        <td colspan="3" class="text-center text-muted py-2 small">No Billing Admins found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
